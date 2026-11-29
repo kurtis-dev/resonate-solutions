@@ -270,13 +270,17 @@ export async function searchSeamsEbayTourShirts(): Promise<SourceResult> {
   }));
   const available = outcomes.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
   const listings = new Map<string, LiveListing>();
+  const reviewOrigins = new Set<string>();
   for (const candidate of available.flat()) {
     const item = mapItem(candidate, now);
     if (!item || item.priceCents == null || !isPeriodTourShirt(item.title, item.description) || vintageSignals(item).build < 0) continue;
     listings.set(item.externalId, item);
+    // This storefront describes its inventory as specializing in modern-made designs.
+    if (candidate.seller?.username?.toLowerCase() === "infinitewaresvintage") reviewOrigins.add(item.externalId);
   }
   // Listings can use a tour year in the title and disclose a modern print only in the seller notes.
-  const needsOriginCheck = (item: LiveListing) => /\b(?:aged heavyweight|aged wash|vintage wash|distressed wash|retro)\b/i.test(item.title);
+  const needsOriginCheck = (item: LiveListing) => reviewOrigins.has(item.externalId)
+    || /\b(?:aged heavyweight|aged wash|vintage wash|distressed wash|washed relaxed fit|retro)\b/i.test(item.title);
   const candidates = Array.from(listings.values()).sort((a, b) => Number(needsOriginCheck(b)) - Number(needsOriginCheck(a)) || b.listedAt.localeCompare(a.listedAt));
   const unavailableIds: string[] = [];
   const remove = (id: string) => {
