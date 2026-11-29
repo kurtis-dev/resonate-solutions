@@ -2,7 +2,7 @@ import { isSturdyShopGarment, searchEtsy, searchVintageShop, type LiveListing } 
 import { isGoodwillPickupOnly, isVintageShop, vintageShops, tourShops } from "@/lib/fieldwear/marketplace-directory";
 import { classifyGarment, type GarmentKind } from "@/lib/fieldwear/listing-model";
 import { departmentMatch, sizeMatch, type ScoutPreferences } from "@/lib/fieldwear/preferences";
-import { searchGoodwillEbay, searchSeamsEbayBrands } from "@/lib/fieldwear/live-search";
+import { searchGoodwillEbay, searchSeamsEbayBrands, searchSeamsEbayTourShirts } from "@/lib/fieldwear/live-search";
 import { vintageSignals } from "@/lib/fieldwear/vintage-signals";
 import { casualTopStyle, isQualityCasualTop } from "@/lib/fieldwear/casual-tops";
 import { initializeSeams, seamsSql, type MemberSettings } from "./members";
@@ -17,7 +17,7 @@ export const interestLabels = {
 const sourceKey = (listing: LiveListing) => `${listing.source}:${listing.externalId}`;
 export { sourceKey as seamsListingKey };
 const maxUnverifiedAge = 36 * 60 * 60 * 1000;
-const catalogRulesVersion = 2;
+const catalogRulesVersion = 3;
 const observationKey = (item: LiveListing) => item.source === "ebay"
   ? item.seller === "Goodwill on eBay" ? "ebay-goodwill" : "ebay-brands"
   : item.source;
@@ -43,7 +43,7 @@ async function refreshDepartment(department: Department, force: boolean, now: nu
     const shops = department === "tour" ? tourShops : vintageShops;
     const lookups = [
       ...shops.map((shop) => ({ name: shop.source, run: searchVintageShop(shop, preferences, "", { start: 0, now }, { tour: department === "tour", includePickupOnly: true, casualTops: true }) })),
-      ...(department === "tour" ? [] : [
+      ...(department === "tour" ? [{ name: "ebay-brands", run: searchSeamsEbayTourShirts() }] : [
         { name: "ebay-goodwill", run: searchGoodwillEbay(department) },
         { name: "ebay-brands", run: searchSeamsEbayBrands(department, previous.filter((item) => isVintageShop(item.source))) },
         { name: "etsy", run: searchEtsy(preferences, "", { start: 0, now }, { casualTops: true }) },

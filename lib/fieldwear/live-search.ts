@@ -6,6 +6,7 @@ import { isVintageShop, vintageShops } from "./marketplace-directory";
 import { vintageSignals } from "./vintage-signals";
 import { matchLook, type LookHunt, type LookProfile } from "./look-search";
 import { isQualityCasualTop } from "./casual-tops";
+import { isPeriodTourShirt } from "@/lib/seams/tour-shirts";
 
 const day = 86_400_000;
 const ebay = "https://api.ebay.com";
@@ -239,6 +240,41 @@ export async function searchSeamsEbayBrands(department: "men" | "women", shopLis
   }));
   return { status: completed === searches.length ? "searched" : completed ? "partial" : "unavailable",
     listings: newest.filter((item) => listings.has(item.externalId)), unavailableIds };
+}
+
+export async function searchSeamsEbayTourShirts(): Promise<SourceResult> {
+  const client = process.env.EBAY_CLIENT_ID;
+  const secret = process.env.EBAY_CLIENT_SECRET;
+  if (!client || !secret) return { status: "needs-access", listings: [] };
+  const token = await ebayToken(client, secret);
+  const now = Date.now();
+  const lanes = [
+    '(1980s,80s,1987,1988,1989) (concert,"world tour","tour shirt") (tee,"t shirt")',
+    '(1990s,90s,1991,1992,1993,1994,1995,1996,1997,1998,1999) (concert,"world tour","tour shirt") (tee,"t shirt")',
+    '(nirvana,metallica,"rolling stones","grateful dead",aerosmith,queen,ACDC) (concert,"world tour") "single stitch"',
+    '(1980s,1990s,80s,90s) (concert,"world tour",festival) (tee,"t shirt")',
+  ];
+  const outcomes = await Promise.allSettled(lanes.map(async (q, index) => {
+    const params = new URLSearchParams({
+      q, category_ids: index === lanes.length - 1 ? "53159" : "15687", limit: "55", sort: "newlyListed",
+      filter: "conditions:{USED},deliveryCountry:US,buyingOptions:{FIXED_PRICE|AUCTION}",
+    });
+    const response = await fetch(`${ebay}/buy/browse/v1/item_summary/search?${params}`, {
+      headers: { Authorization: `Bearer ${token}`, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US" },
+      cache: "no-store", signal: AbortSignal.timeout(6500),
+    });
+    if (!response.ok) throw new Error("eBay tour search failed");
+    return ((await response.json()) as { itemSummaries?: EbayItem[] }).itemSummaries ?? [];
+  }));
+  const available = outcomes.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+  const listings = new Map<string, LiveListing>();
+  for (const candidate of available.flat()) {
+    const item = mapItem(candidate, now);
+    if (!item || item.priceCents == null || !isPeriodTourShirt(item.title, item.description) || vintageSignals(item).build < 0) continue;
+    listings.set(item.externalId, item);
+  }
+  return { status: available.length === lanes.length ? "searched" : available.length ? "partial" : "unavailable",
+    listings: Array.from(listings.values()) };
 }
 
 export async function searchGoodwillEbay(department: "any" | "men" | "women", zip?: string): Promise<SourceResult> {

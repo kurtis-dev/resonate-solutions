@@ -18,7 +18,9 @@ export function isGoodwillPickupOnly(source: string, listingText: string) {
 
 export const tourShops = [
   { source: "rebalance", name: "Rebalance Vintage", origin: "https://rebalancevintage.com", collections: ["music-lovers", "tees"] },
-  { source: "secondlife", name: "Second Life Vintage", origin: "https://secondlifevtg.com", collections: ["bandtees"] },
+  { source: "secondlife", name: "Second Life Vintage", origin: "https://secondlifevtg.com", collections: ["bandtees", "80s-archive", "90s-classics"] },
+  { source: "distress", name: "Distress Vintage", origin: "https://www.distressvintage.com", collections: ["t-shirts"] },
+  { source: "thirdstrike", name: "3rdStrike", origin: "https://3rdstrike.shop", collections: ["vintage-band-tour-tees"] },
 ] as const;
 
 export type VintageShopSource = (typeof vintageShops | typeof tourShops)[number]["source"];

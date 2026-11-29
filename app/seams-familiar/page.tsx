@@ -232,7 +232,13 @@ export default async function SeamsFamiliar({ searchParams }: { searchParams: Pr
                     aria-current={initialKind === value ? "page" : undefined} scroll={false}>{label}</Link>
                 ))}
               </nav>
-              <h2 id="catalog-title" className="seams-catalog-title">{member?.settings ? "Your fresh finds" : "Vintage clothing"}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-x-4">
+                <h2 id="catalog-title" className="seams-catalog-title">{member?.settings ? "Your fresh finds" : "Vintage clothing"}</h2>
+                <nav className="seams-decades" aria-label="Shop collections">
+                  <Link href={seamsPath + "/tour-tees"}>Tour Tees</Link>
+                  <Link href={seamsPath + "/as-seen-on"}>As Seen On</Link>
+                </nav>
+              </div>
               {member ? (
                 <form id="seams-catalog-search" action={searchMemberCatalog} className="my-3 flex gap-2">
                   <input type="hidden" name="department" value={department} />
