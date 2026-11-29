@@ -38,8 +38,8 @@ export default async function DailyFinds({ searchParams }: { searchParams: Promi
   return (
     <main className="fieldwear-scout seams-public min-h-screen pb-12">
       <div className="scout-container">
-        <nav className="seams-shelves" aria-label="Daily refresh navigation">
-          <Link href={seamsPath}>Browse the full catalog</Link>
+        <nav className="seams-shelves flex-wrap" aria-label="Daily refresh navigation">
+          <Link href={seamsPath} aria-label="Browse the full catalog">Catalog</Link>
           <Link href={reportUrl} aria-current={!first && !origin ? "page" : undefined}>Latest run</Link>
           <Link href={reportUrl + "?run=first"} aria-current={first ? "page" : undefined}>First run</Link>
           <Link href={reportUrl + "?view=origin"} aria-current={origin ? "page" : undefined}>Origin finds</Link>
