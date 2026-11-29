@@ -245,11 +245,15 @@ export async function searchSeamsEbayBrands(department: "men" | "women", shopLis
   const newest = Array.from(listings.values()).sort((a, b) => b.listedAt.localeCompare(a.listedAt));
   // Sample across lanes so a high-volume brand can't use the entire detail budget.
   const originCandidates = new Set<string>();
-  for (const ids of Array.from(originMatches.values())) {
-    const id = ids.find((entry) => !originCandidates.has(entry) && listings.get(entry)?.originSearch);
-    if (id) originCandidates.add(id);
+  const matchedLanes = Array.from(originMatches.values());
+  for (let round = 0; round < 2; round++) {
+    for (const ids of matchedLanes) {
+      if (originCandidates.size >= 36) break;
+      const id = ids.find((entry) => !originCandidates.has(entry) && !listings.get(entry)?.manufactureOrigin);
+      if (id) originCandidates.add(id);
+    }
   }
-  const detailIds = new Set([...newest.slice(0, 12).map((item) => item.externalId), ...Array.from(originCandidates).slice(0, 24)]);
+  const detailIds = new Set([...newest.slice(0, 12).map((item) => item.externalId), ...Array.from(originCandidates)]);
   await Promise.allSettled(Array.from(detailIds).map(async (id) => {
     const item = listings.get(id);
     if (!item) return;

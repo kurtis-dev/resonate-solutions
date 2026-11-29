@@ -18,6 +18,10 @@ const originText = new RegExp(`\\b(?:made in|assembled in|manufactured in|countr
 const brands = database.brands.map((brand) => ({
   ...brand,
   namePattern: standalone(brand.aliases.map(normalize).join("|")),
+  aliasSpellings: brand.aliases.map((alias) => {
+    const spelling = normalize(alias);
+    return { alias, pattern: standalone(spelling), compact: spelling.replace(/ /g, "") };
+  }),
   evidence: brand.evidence.map((entry) => ({
     ...entry, linePattern: entry.line ? standalone(entry.line) : null, origins: entry.origins.map(normalizeOrigin),
   })),
@@ -27,6 +31,14 @@ const brands = database.brands.map((brand) => ({
 export const originSearchLanes = (department: "men" | "women") => brands.flatMap((brand) =>
   brand.searches.map((search, index) => ({ ...search, id: `${brand.id}:${index + 1}` }))
     .filter((search) => search.department === "any" || search.department === department));
+
+export function garmentBrandSearchAliases(title: string) {
+  const text = normalize(title);
+  return brands.flatMap(({ aliasSpellings }) => {
+    const matched = new Set(aliasSpellings.filter(({ pattern }) => pattern.test(text)).map(({ compact }) => compact));
+    return aliasSpellings.filter(({ compact }) => matched.has(compact)).map(({ alias }) => alias);
+  }).join(" ");
+}
 
 export function garmentOriginSignal({ title, description, manufactureOrigin }: {
   title: string; description?: string; manufactureOrigin?: string;

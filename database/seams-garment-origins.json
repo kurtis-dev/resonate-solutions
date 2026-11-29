@@ -294,7 +294,12 @@
       ],
       "searches": [
         {
-          "q": "Wrangler (13MWZ,936,jeans) (\"Costa Rica\",Honduras,Mexico)",
+          "q": "Wrangler (13MWZ,936,jeans) \"Costa Rica\"",
+          "department": "any",
+          "category": "clothing"
+        },
+        {
+          "q": "Wrangler (13MWZ,936,jeans) (Honduras,Mexico)",
           "department": "any",
           "category": "clothing"
         }

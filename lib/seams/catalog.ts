@@ -4,6 +4,7 @@ import { classifyGarment, type GarmentKind } from "@/lib/fieldwear/listing-model
 import { departmentMatch, sizeMatch, type ScoutPreferences } from "@/lib/fieldwear/preferences";
 import { searchGoodwillEbay, searchSeamsEbayBrands, searchSeamsEbayTourShirts } from "@/lib/fieldwear/live-search";
 import { vintageSignals } from "@/lib/fieldwear/vintage-signals";
+import { garmentBrandSearchAliases } from "@/lib/fieldwear/garment-origins";
 import { casualTopStyle, isQualityCasualTop } from "@/lib/fieldwear/casual-tops";
 import { initializeSeams, seamsSql, type MemberSettings } from "./members";
 
@@ -17,7 +18,7 @@ export const interestLabels = {
 const sourceKey = (listing: LiveListing) => `${listing.source}:${listing.externalId}`;
 export { sourceKey as seamsListingKey };
 const maxUnverifiedAge = 36 * 60 * 60 * 1000;
-const catalogRulesVersion = 7;
+const catalogRulesVersion = 8;
 const observationKey = (item: LiveListing) => item.source === "ebay"
   ? item.seller === "Goodwill on eBay" ? "ebay-goodwill" : "ebay-brands"
   : item.source;
@@ -158,7 +159,10 @@ export function matchSeamsCatalog(catalog: CatalogRow[], settings: MemberSetting
       if (tourRow && tour === "include" && !departmentMatch({ title: item.title, garmentKind: kind }, settings.department)) continue;
       if (!sizeMatch({ ...item, garmentKind: kind }, fitPreferences)) continue;
       if (item.priceCents == null || (settings.budget != null && item.priceCents + (item.shippingCents ?? 0) > Math.round(settings.budget * 100))) continue;
-      if (!searchTerms.every((term) => term.test(`${item.title} ${item.description ?? ""} ${item.manufactureOrigin ?? ""}`))) continue;
+      if (searchTerms.length) {
+        const searchable = `${item.title} ${item.description ?? ""} ${item.manufactureOrigin ?? ""} ${garmentBrandSearchAliases(item.title)}`;
+        if (!searchTerms.every((term) => term.test(searchable))) continue;
+      }
       if (email && settings.interests.length && !settings.interests.some((interest) => matchesInterest(item, kind, interest))) continue;
       unique.set(sourceKey(item), item);
     }
