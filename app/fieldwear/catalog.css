@@ -611,7 +611,31 @@ html:has(.fieldwear-scout .scout-dialog[open]) { overflow: hidden; }
   clip-path: var(--tape-silhouette);
   pointer-events: none;
 }
-.seams-public article > .scout-photo-well[data-frame] .scout-price-tag {
-  inset-inline-start: 11%;
-  inset-block-end: 6%;
+@font-face {
+  font-family: "Permanent Marker";
+  src: url("/assets/seams/permanent-marker-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+.fieldwear-scout.seams-public article > .scout-photo-well[data-frame] .scout-price-tag {
+  inset-inline-start: calc(var(--instant-left) + 4%);
+  inset-block-end: calc(var(--instant-foot) * .28);
+  transform: rotate(var(--ink-angle, -2deg));
+  animation: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #302820;
+  font: 400 clamp(1.1rem, 1.9vw, 1.65rem) / 1.05 "Permanent Marker", "Segoe Print", cursive;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+  mix-blend-mode: multiply;
+}
+.fieldwear-scout.seams-public article > .scout-photo-well[data-frame] .scout-price-tag::before {
+  content: none;
+}
+.seams-public .scout-photo-well:is([data-frame="pearl"], [data-frame="coffee"], [data-frame="rose"]) {
+  --ink-angle: 1.5deg;
 }
