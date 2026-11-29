@@ -619,9 +619,10 @@ html:has(.fieldwear-scout .scout-dialog[open]) { overflow: hidden; }
   font-display: swap;
 }
 .fieldwear-scout.seams-public article > .scout-photo-well[data-frame] .scout-price-tag {
-  inset-inline-start: calc(var(--instant-left) + 4%);
+  inset-inline-start: 50%;
   inset-block-end: calc(var(--instant-foot) * .28);
-  transform: rotate(var(--ink-angle, -2deg));
+  transform: translateX(-50%) rotate(var(--ink-angle, -2deg));
+  transform-origin: center;
   animation: none;
   padding: 0;
   border: 0;
