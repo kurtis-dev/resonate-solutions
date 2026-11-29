@@ -42,6 +42,8 @@ type EbayItem = {
   condition?: string;
   seller?: { username?: string };
   shortDescription?: string;
+  description?: string;
+  conditionDescription?: string;
   localizedAspects?: { name?: string; value?: string }[];
   estimatedAvailabilities?: { estimatedAvailabilityStatus?: string }[];
 };
@@ -273,8 +275,37 @@ export async function searchSeamsEbayTourShirts(): Promise<SourceResult> {
     if (!item || item.priceCents == null || !isPeriodTourShirt(item.title, item.description) || vintageSignals(item).build < 0) continue;
     listings.set(item.externalId, item);
   }
+  // Listings can use a tour year in the title and disclose a modern print only in the seller notes.
+  const needsOriginCheck = (item: LiveListing) => /\b(?:aged heavyweight|aged wash|vintage wash|distressed wash|retro)\b/i.test(item.title);
+  const candidates = Array.from(listings.values()).sort((a, b) => Number(needsOriginCheck(b)) - Number(needsOriginCheck(a)) || b.listedAt.localeCompare(a.listedAt));
+  const unavailableIds: string[] = [];
+  const remove = (id: string) => {
+    listings.delete(id);
+    unavailableIds.push(id);
+  };
+  // Send bounded detail requests and keep suspicious titles out when seller notes cannot resolve them.
+  const detailChecks = candidates.slice(0, 20).map(async (item) => {
+    const params = new URLSearchParams({ legacy_item_id: item.externalId });
+    const response = await fetch(`${ebay}/buy/browse/v1/item/get_item_by_legacy_id?${params}`, {
+      headers: { Authorization: `Bearer ${token}`, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US" },
+      cache: "no-store", signal: AbortSignal.timeout(4500),
+    });
+    if (response.status === 404) return remove(item.externalId);
+    if (!response.ok) return needsOriginCheck(item) ? remove(item.externalId) : undefined;
+    const details = await response.json() as EbayItem;
+    const notes = [details.conditionDescription, details.shortDescription, details.description?.slice(0, 16_000)]
+      .filter(Boolean).join(" ").replace(/<[^>]*>/g, " ");
+    const statuses = details.estimatedAvailabilities?.map((entry) => entry.estimatedAvailabilityStatus);
+    if (!isPeriodTourShirt(item.title, notes) || (details.itemEndDate && Date.parse(details.itemEndDate) <= now)
+      || (statuses?.length && statuses.every((status) => status === "OUT_OF_STOCK"))) return remove(item.externalId);
+    if (needsOriginCheck(item) && !/\b(?:original (?:print|tour|concert)|single[- ]stitch|printed in 19[89]\d)\b/i.test(`${item.title} ${notes}`)) remove(item.externalId);
+  });
+  const checked = await Promise.allSettled(detailChecks);
+  candidates.forEach((item, index) => {
+    if (needsOriginCheck(item) && (!checked[index] || checked[index].status === "rejected")) remove(item.externalId);
+  });
   return { status: available.length === lanes.length ? "searched" : available.length ? "partial" : "unavailable",
-    listings: Array.from(listings.values()) };
+    listings: Array.from(listings.values()), unavailableIds };
 }
 
 export async function searchGoodwillEbay(department: "any" | "men" | "women", zip?: string): Promise<SourceResult> {
