@@ -6,7 +6,7 @@ import { isVintageShop, vintageShops } from "./marketplace-directory";
 import { vintageSignals } from "./vintage-signals";
 import { matchLook, type LookHunt, type LookProfile } from "./look-search";
 import { isQualityCasualTop } from "./casual-tops";
-import { isPeriodTourShirt } from "@/lib/seams/tour-shirts";
+import { hasModernTourProductionClaim, isPeriodTourShirt } from "@/lib/seams/tour-shirts";
 
 const day = 86_400_000;
 const ebay = "https://api.ebay.com";
@@ -293,10 +293,10 @@ export async function searchSeamsEbayTourShirts(): Promise<SourceResult> {
     if (response.status === 404) return remove(item.externalId);
     if (!response.ok) return needsOriginCheck(item) ? remove(item.externalId) : undefined;
     const details = await response.json() as EbayItem;
-    const notes = [details.conditionDescription, details.shortDescription, details.description?.slice(0, 16_000)]
-      .filter(Boolean).join(" ").replace(/<[^>]*>/g, " ");
+    const notes = [details.conditionDescription, details.shortDescription].filter(Boolean).join(" ").replace(/<[^>]*>/g, " ");
+    const fullDescription = details.description?.slice(0, 16_000).replace(/<[^>]*>/g, " ") ?? "";
     const statuses = details.estimatedAvailabilities?.map((entry) => entry.estimatedAvailabilityStatus);
-    if (!isPeriodTourShirt(item.title, notes) || (details.itemEndDate && Date.parse(details.itemEndDate) <= now)
+    if (!isPeriodTourShirt(item.title, notes) || hasModernTourProductionClaim(fullDescription) || (details.itemEndDate && Date.parse(details.itemEndDate) <= now)
       || (statuses?.length && statuses.every((status) => status === "OUT_OF_STOCK"))) return remove(item.externalId);
     if (needsOriginCheck(item) && !/\b(?:original (?:print|tour|concert)|single[- ]stitch|printed in 19[89]\d)\b/i.test(`${item.title} ${notes}`)) remove(item.externalId);
   });
