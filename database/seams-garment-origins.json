@@ -921,6 +921,21 @@
       "later": []
     },
     {
+      "id": "ridgecut",
+      "label": "Ridgecut Toughwear",
+      "aliases": ["Ridgecut", "Ridge Cut"],
+      "searches": [],
+      "evidence": [],
+      "later": [
+        {
+          "line": "shirt|pants|shorts|jacket|coat|sweater|vest|plaid|flannel",
+          "since": 2019,
+          "note": "Tractor Supply launched Ridgecut Toughwear in 2019.",
+          "source": "https://corporate.tractorsupply.com/newsroom/news-releases/news-releases-details/2019/Tractor-Supply-Launches-Ridgecut-Toughwear--An-Exclusive-Line-of-Apparel-and-Accessories-Designed-to-Endure-the-Elements/default.aspx"
+        }
+      ]
+    },
+    {
       "id": "flora-kung",
       "label": "Flora Kung",
       "aliases": [

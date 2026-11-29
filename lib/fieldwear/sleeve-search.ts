@@ -39,7 +39,8 @@ export function sleeveShirtMatch(item: LiveListing, preferences: ScoutPreference
   const shell = quality.cotton || quality.wool || quality.sturdyBlend || /\b(?:canvas|chamois|denim|twill|heavyweight)\b/i.test(text);
   const browning = /\bbrowning\b/i.test(title);
   if (!panels && !(field && (shell || browning) && (fromPhoto || browning))) return null;
-  const notes = panels ? "Seller describes elbow, forearm or sleeve reinforcement."
+  const notes = panels ? (fromPhoto ? "Found by photo. Seller describes elbow, forearm or sleeve reinforcement."
+    : "Seller describes elbow, forearm or sleeve reinforcement.")
     : fromPhoto ? "eBay found this similar field shirt by photo. Check the sleeves."
     : "Similar Browning field shirt. Sleeve panels unconfirmed.";
   return { item, panels, notes, rank: (panels ? 25 : 0) + (fromPhoto ? 8 : 0) + (browning ? 6 : 0) + quality.build * 2 + quality.period };
