@@ -196,7 +196,8 @@ export function goodwillShelf(items: LiveListing[], workPantsOnly: boolean) {
 
 export function originOnlyListings(catalog: CatalogRow[], settings: MemberSettings) {
   const ordinaryKeys = new Set(catalog.flatMap(({ listings }) => listings.filter((item) => !item.originSearch).map(sourceKey)));
-  return matchSeamsCatalog(catalog, settings).filter((item) => item.source === "ebay" && item.originSearch && !ordinaryKeys.has(sourceKey(item)));
+  return matchSeamsCatalog(catalog, settings).filter((item) => item.source === "ebay" && item.originSearch
+    && !ordinaryKeys.has(sourceKey(item)) && !/\blot of \d+\b/i.test(item.title));
 }
 
 export function previewSeamsCatalog(items: LiveListing[], includeHighlights: boolean, tourKeys?: ReadonlySet<string>) {
