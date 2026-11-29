@@ -13,6 +13,7 @@ The database records brand aliases, separate eBay query strings, country or terr
 | Seams Familiar catalog and daily refresh | [Catalog refresh and ranking](../lib/seams/catalog.ts) runs the eBay brand and casual-top lanes in [live-search.ts](../lib/fieldwear/live-search.ts) and appends the origin searches from the database. It also pulls Goodwill on eBay, connected shops and Etsy when authorized. |
 | Public catalog search | [Storefront page](../app/seams-familiar/page.tsx) searches the refreshed catalog for the shopper’s terms. It can match seller-reported manufacture origin. [Shopify catalog](../lib/fieldwear/shopify-catalog.ts) also searches on demand through the combined catalog. |
 | Tour Tees | eBay concert and festival lanes in [live-search.ts](../lib/fieldwear/live-search.ts). [Tour rules](../lib/seams/tour-shirts.ts) check seller claims about era and reproductions. |
+| Field shirts under $35 | [Sleeve search rules](../lib/fieldwear/sleeve-search.ts) combine generic construction terms, alternate categories, and two views of the approved Browning. eBay image search and keyword search run in [live-search.ts](../lib/fieldwear/live-search.ts). The page requires a quoted item and shipping total below $35 before tax. Signed-in shoppers use their saved shirt sizes. The default includes TXL / XL Tall and 2XL. |
 | Legacy owner search and Find me more like this | [Live search](../lib/fieldwear/live-search.ts) and [look searches](../lib/fieldwear/look-search.ts) retain the saved-fit construction and reference searches for private Scout. |
 | Other shops and Goodwill | [Marketplace directory](../lib/fieldwear/marketplace-directory.ts) and [inventory adapters](../lib/fieldwear/inventory-sources.ts) define shop coverage and intake checks. |
 
@@ -32,3 +33,20 @@ The eBay query groups use garment, brand, label, model, and material terms. Scan
 2. Put new runnable queries into the database. Check the eBay operator syntax and the U.S. department or category scope. Run current tests without “vintage.” Verify with real results with photos, exact listing links, and seller wording in the live catalog.
 3. Compare the ordinary search results with the additional origin-query finds. Under **Seams eBay origin searches** in deployment logs, additions are deduplicated against regular eBay lanes per department before the storefront’s rules. [Origin finds](https://www.resonate.solutions/seams-familiar/daily-finds?view=origin) applies the public catalog rules and removes IDs also found in regular feeds in either department.
 4. Keep a copy in Obsidian under **05 Website / Fieldwear Scout**, alongside **Garment origin and era index** and **Vintage workwear search research**. Keep personal sizes, account information, keys, and private notes in the vault.
+
+## Proposed shirt and pants search paths
+
+Avoid relying on the word vintage, brand and country alone, a strict tag-size keyword, one catch-all search, and an item-only price cap. Each of those loses useful candidates or obscures the real delivered cost.
+
+| Garment | Separate discovery paths and what to check |
+| --- | --- |
+| Reinforced-sleeve field shirts | `two tone snap shirt` and `reinforced forearm cotton`. Compare full-garment and sleeve reference photos. |
+| Heavy chamois and flannel | `brushed cotton shirt` and `chamois button front`. Look for substantial cloth and inspect the care tag. |
+| Chambray and uniform work shirts | `blue work shirt two pocket` and `chambray button work shirt`. Inspect pocket shape, side seams and labels. |
+| Lined shirt-jackets | `denim plaid lined shirt` and `snap front overshirt` across shirts and jackets. Check a photo of the interior. |
+| Wool outdoor shirts | `virgin wool plaid button` and `wool snap overshirt`. Check the shell and its fiber percentage. |
+| Plain tees | Search `pocket tee`, `blank crew neck` and `cotton v neck` independently. Inspect hem and neck-label photos. |
+| Carpenter and double-knee pants | `hammer loop duck pants`, `canvas dungarees` and model codes. Verify knee panels and actual waist/inseam. |
+| Fatigues and field pants | `olive sateen utility trousers` and `OG-107`. Compare pockets, fabric and contract tags where present. |
+| Straight work denim | `13MWZ`, `505` and `straight leg seven belt loops`. Compare model, care tag, and actual measurements. |
+| Painter and shop trousers | `white drill painters` and `pleated work trousers cotton twill`. Verify fabric and wear at knees, seat and hems. |

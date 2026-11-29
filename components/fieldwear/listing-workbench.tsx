@@ -28,6 +28,7 @@ import { isVintageShop, marketplaceName, matchesMarketplace } from "@/lib/fieldw
 import { colorFamilies, type ColorFamily } from "@/lib/fieldwear/listing-colors";
 import { casualTopStyle } from "@/lib/fieldwear/casual-tops";
 import type { vintageSignals } from "@/lib/fieldwear/vintage-signals";
+import { largerListingPhoto } from "@/lib/fieldwear/listing-photo";
 import "@/app/fieldwear/catalog.css";
 
 export type ListingView = {
@@ -801,11 +802,15 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   );
 }
 
-function ListingPhoto({ imageUrl, title, priority = false }: Pick<ListingView, "imageUrl" | "title"> & { priority?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  return imageUrl && !failed ? (
+function ListingPhoto({ imageUrl, title, priority = false, size }: Pick<ListingView, "imageUrl" | "title"> & { priority?: boolean; size?: 640 | 1600 }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const large = imageUrl && size ? largerListingPhoto(imageUrl, size) : imageUrl;
+  const source = failedUrl === large && large !== imageUrl ? imageUrl : large;
+  const [unavailable, setUnavailable] = useState(false);
+  return source && !unavailable ? (
     // eslint-disable-next-line @next/next/no-img-element -- seller image hosts vary by connected source.
-    <img src={imageUrl} alt={title} loading={priority ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+    <img src={source} alt={title} loading={priority ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer"
+      onError={() => source === imageUrl ? setUnavailable(true) : setFailedUrl(source)} />
   ) : (
     <span className="scout-photo-fallback"><ImageOff size={20} aria-hidden="true" />Photo unavailable</span>
   );
@@ -864,7 +869,7 @@ function ListingCard({ item, grid = false, priority = false, showSimilar = true,
   return (
     <article className={grid ? "min-w-0" : "w-[66vw] min-w-[200px] max-w-[290px] shrink-0 snap-start sm:w-[255px]"}>
       <button type="button" className="scout-photo-well" data-frame={frame} onClick={openDetails} aria-label={`Open ${item.title}, ${displayPrice}`} aria-haspopup="dialog">
-        <ListingPhoto key={item.imageUrl} imageUrl={item.imageUrl} title={item.title} priority={priority} />
+        <ListingPhoto key={item.imageUrl} imageUrl={item.imageUrl} title={item.title} priority={priority} size={640} />
         {item.priceCents != null ? <span className="scout-price-tag" aria-hidden="true">{displayPrice}</span> : null}
       </button>
       <div className="scout-card-copy">
@@ -999,15 +1004,15 @@ function ListingGallery({ item, polished, onOpenOriginal }: { item: ListingView;
           <a href={item.url} target="_blank" rel="noreferrer" className="scout-photo-well scout-gallery-photo scout-gallery-original"
             aria-label="Open original listing from photo" onClick={onOpenOriginal}
             onAuxClick={(event) => { if (event.button === 1) onOpenOriginal?.(); }}>
-            <ListingPhoto key={current} imageUrl={current} title={`${item.title}, seller photo ${selected + 1}`} priority />
+            <ListingPhoto key={current} imageUrl={current} title={`${item.title}, seller photo ${selected + 1}`} priority size={1600} />
           </a>
         ) : current && polished ? (
           <div className="scout-photo-well scout-gallery-photo">
-            <ListingPhoto key={current} imageUrl={current} title={`${item.title}, seller photo ${selected + 1}`} priority />
+            <ListingPhoto key={current} imageUrl={current} title={`${item.title}, seller photo ${selected + 1}`} priority size={1600} />
           </div>
         ) : current ? (
           <button type="button" className="scout-photo-well scout-gallery-photo" onClick={() => setZoomed(!zoomed)} aria-label={zoomed ? "Zoom out" : "Zoom in"}>
-            <ListingPhoto key={current} imageUrl={current} title={item.title} priority />
+            <ListingPhoto key={current} imageUrl={current} title={item.title} priority size={1600} />
           </button>
         ) : <div className="scout-photo-well"><ListingPhoto imageUrl={null} title={item.title} /></div>}
       </div>

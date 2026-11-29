@@ -8,6 +8,7 @@ import { matchLook, type LookHunt, type LookProfile } from "./look-search";
 import { isQualityCasualTop } from "./casual-tops";
 import { hasModernTourProductionClaim, isPeriodTourShirt } from "@/lib/seams/tour-shirts";
 import { originSearchLanes } from "./garment-origins";
+import { browningReference, sleeveBudgetCents, sleeveSearchQueries } from "./sleeve-search";
 
 const day = 86_400_000;
 const ebay = "https://api.ebay.com";
@@ -163,6 +164,93 @@ const seamsBrandQueries = [
 ];
 
 const catalogBrandAliases = ["Big Mac", "Big Yank", "Five Brother", "Fieldmaster", "King Louie", "OshKosh", "Woolrich", "Pendleton", "L.L.Bean", "AmeriCo", "Ralph Lauren", "Eddie Bauer", "Laura Ashley", "Orvis", "Filson", "Carhartt", "Wrangler", "Levi’s", "Lee", "Dickies", "Round House", "Big Smith", "Key Imperial", "Red Kap", "Columbia", "Talbots", "Evan Picone", "London Fog", "Jantzen", "Lands’ End", "Maverick"];
+
+export async function searchSeamsSleeveShirts() {
+  const client = process.env.EBAY_CLIENT_ID;
+  const secret = process.env.EBAY_CLIENT_SECRET;
+  if (!client || !secret) return { keywordRuns: 0, photoRuns: 0, listings: [] as { item: LiveListing; fromPhoto: boolean }[] };
+  const token = await ebayToken(client, secret);
+  const now = Date.now();
+  const headers = { Authorization: `Bearer ${token}`, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US" };
+  const filter = `conditions:{USED},deliveryCountry:US,buyingOptions:{FIXED_PRICE},price:[0..${sleeveBudgetCents / 100}],priceCurrency:USD`;
+  const browse = async (params: URLSearchParams, image?: string) => {
+    const method = image ? "search_by_image" : "search";
+    const response = await fetch(`${ebay}/buy/browse/v1/item_summary/${method}?${params}`, {
+      method: image ? "POST" : "GET",
+      headers: image ? { ...headers, "Content-Type": "application/json" } : headers,
+      body: image ? JSON.stringify({ image }) : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(7500),
+    });
+    if (!response.ok) {
+      console.warn("Seams sleeve search failed", method, response.status);
+      throw new Error("eBay sleeve search unavailable");
+    }
+    return ((await response.json()) as { itemSummaries?: EbayItem[] }).itemSummaries ?? [];
+  };
+  const [keywordResults, photoResults] = await Promise.all([
+    Promise.allSettled(sleeveSearchQueries.map(([q, category_ids]) => browse(new URLSearchParams({
+      q, category_ids, limit: "65", sort: "price", filter: filter + ",searchInDescription:true",
+    })))),
+    Promise.allSettled(browningReference.photos.map(async (url) => {
+      const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(5000) });
+      if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) throw new Error("Reference photo unavailable");
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (!bytes.length || bytes.length > 3_000_000) throw new Error("Reference photo outside size limit");
+      const image = bytes.toString("base64");
+      return browse(new URLSearchParams({ category_ids: "1059", filter, limit: "100" }), image);
+    })),
+  ]);
+  const candidates = new Map<string, { item: LiveListing; fromPhoto: boolean }>();
+  for (const [results, fromPhoto] of [[keywordResults, false], [photoResults, true]] as const) {
+    for (const run of results) {
+      if (run.status !== "fulfilled") continue;
+      for (const candidate of run.value) {
+        const item = mapItem(candidate, now);
+        if (!item || item.priceCents == null || item.priceCents >= sleeveBudgetCents) continue;
+        const previous = candidates.get(item.externalId);
+        if (!previous) candidates.set(item.externalId, { item, fromPhoto });
+        else if (fromPhoto) previous.fromPhoto = true;
+      }
+    }
+  }
+  const listings = Array.from(candidates.values());
+  const sizeClues = /\b(?:TXL|XLT|XL Tall|2XL|XXL)\b/i;
+  const patchClues = /\b(?:elbows?|forearms?|reinforced|suede|leather|browning)\b/i;
+  const inspect = listings.filter(({ item, fromPhoto }) => patchClues.test(item.title) || (fromPhoto && sizeClues.test(item.title)))
+    .sort((a, b) => Number(sizeClues.test(b.item.title)) - Number(sizeClues.test(a.item.title))
+      || Number(patchClues.test(b.item.title)) - Number(patchClues.test(a.item.title))).slice(0, 32);
+  await Promise.allSettled(inspect.map(async (entry) => {
+    const params = new URLSearchParams({ legacy_item_id: entry.item.externalId });
+    const response = await fetch(`${ebay}/buy/browse/v1/item/get_item_by_legacy_id?${params}`, {
+      headers, cache: "no-store", signal: AbortSignal.timeout(4000),
+    });
+    if (response.status === 404) candidates.delete(entry.item.externalId);
+    if (!response.ok) return;
+    const detail = await response.json() as EbayItem;
+    const availability = detail.estimatedAvailabilities?.map(({ estimatedAvailabilityStatus }) => estimatedAvailabilityStatus);
+    if ((detail.itemEndDate && Date.parse(detail.itemEndDate) <= now)
+      || availability?.length && availability.every((status) => status === "OUT_OF_STOCK")) {
+      candidates.delete(entry.item.externalId);
+      return;
+    }
+    const richer = mapItem(detail, now);
+    const tagged = detail.localizedAspects?.find(({ name }) => /^size$/i.test(name ?? ""))?.value;
+    const tall = shirtSizeTokens(entry.item.title).includes("XLT") && tagged && shirtSizeTokens(tagged).includes("XL");
+    const size = tall ? "XLT" : tagged || richer?.size || entry.item.size;
+    const material = detail.localizedAspects?.find(({ name }) => /^material$/i.test(name ?? ""))?.value;
+    const sellerNotes = [richer?.description, detail.conditionDescription, detail.description?.slice(0, 6000), material]
+      .filter(Boolean).join("\n").replace(/<[^>]*>/g, " ").replace(/[ \t]+/g, " ").slice(0, 3200);
+    entry.item = { ...entry.item, ...richer, size,
+      sizeBasis: tagged ? "seller-fit" : entry.item.sizeBasis, description: sellerNotes || entry.item.description,
+      shippingCents: richer?.shippingCents ?? entry.item.shippingCents };
+  }));
+  const keywordRuns = keywordResults.filter(({ status }) => status === "fulfilled").length;
+  const photoRuns = photoResults.filter(({ status }) => status === "fulfilled").length;
+  console.info("Seams sleeve search", JSON.stringify({ keywordRuns, photoRuns, raw: candidates.size,
+    photoCandidates: Array.from(candidates.values()).filter(({ fromPhoto }) => fromPhoto).length }));
+  return { keywordRuns, photoRuns, listings: Array.from(candidates.values()) };
+}
 
 export async function searchSeamsEbayBrands(department: "men" | "women", shopListings: readonly LiveListing[]): Promise<SourceResult> {
   const client = process.env.EBAY_CLIENT_ID;

@@ -54,6 +54,7 @@ export default async function DailyFinds({ searchParams }: { searchParams: Promi
                 <Link key={value} href={`${reportUrl}?view=origin${value ? `&kind=${value}` : ""}`} aria-current={value === kind ? "page" : undefined}>{label}</Link>
               ))}
             </nav>
+            {kind === "browning" ? <Link className="mb-4 inline-block text-sm font-semibold underline" href={seamsPath + "/field-shirts"}>Similar field shirts under $35</Link> : null}
             {originRows === undefined ? <p>The origin comparison is temporarily unavailable.</p>
               : <FreshCatalog items={cards} key={kind} personalActions={false} toolbarNavigation={<></>} compactFilters emptyMessage="No available listings match this origin search." />}
           </>
