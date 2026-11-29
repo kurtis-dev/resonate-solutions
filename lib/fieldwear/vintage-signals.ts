@@ -1,4 +1,5 @@
 import type { ListingInput } from "./listing-model";
+import { garmentOriginSignal } from "./garment-origins";
 
 const modern = /\b(?:reissue|reproduction|replica|vintage[- ]style|retro[- ]inspired|reprint|repro|lvc|levi'?s vintage clothing|ll bean signature|unite here)\b/i;
 const old = /\b(?:pre[- ]?1999|(?:19)?[4-8]0'?s|(?:early|mid)[ -](?:19)?90'?s|(?:year manufactured:|from|dated|made in|circa|c\.)\s*(?:19[4-8]\d|199[0-8])|(?:tag|label)\s+dated\s+(?:0?[1-9]|1[0-2])[/.-](?:19)?(?:[4-8]\d|9[0-8]))\b/i;
@@ -26,7 +27,7 @@ const lining = /\b(?:lining|liner|fill|padding|insulation)\s*[:=-]\s*(?:(?!\b(?:
 const liningMaterial = /\b(?:\d{1,3}\s*%\s*)?(?:cotton|wool|polyester|nylon|acrylic|synthetic)(?:[- ](?:blend|flannel|fleece|twill))?[- ](?:lining|liner|fill|padding|insulation|lined)\b|\b(?:lined|padded)\s+with\s+(?:\d{1,3}\s*%\s*)?(?:cotton|wool|polyester|nylon|acrylic|synthetic)\b/gi;
 const canvas = /\b(?:canvas|duck(?!\s+head\b|\s+camo\b))\b/i;
 
-export function vintageSignals({ title, description }: Pick<ListingInput, "title" | "description">) {
+export function vintageSignals({ title, description, manufactureOrigin }: Pick<ListingInput, "title" | "description" | "manufactureOrigin">) {
   const text = [title, description].filter(Boolean).join("\n").replace(/[’‘]/g, "'");
   const withoutStyleDates = (value: string) => value.replace(/\b(?:(?:19|20)?[4-9]0'?s|(?:20)?00'?s|(?:19|20)\d{2})[- ]+(?:style|inspired|look|aesthetic|revival)\b/gi, "");
   const eraText = withoutStyleDates(text);
@@ -44,7 +45,8 @@ export function vintageSignals({ title, description }: Pick<ListingInput, "title
   const fromEighties = eighties.test(eraText) || titledEighties.test(eraTitle);
   const fromNineties = sometime90s.test(eraText) || /\b(?:from|made in|dated|circa|year manufactured:)\s*199\d\b/i.test(eraText) || /^(?:vintage\s+)?199\d\b|\b199\d\s+(?:world\s+)?(?:tour|concert)\b/i.test(eraTitle);
   const before1999 = old.test(eraText) || fromEighties || /^(?:vintage\s+)?199[0-8]\b|\b199[0-8]\s+(?:world\s+)?(?:tour|concert)\b/i.test(eraTitle);
-  const isModern = modern.test(text);
+  const originEvidence = garmentOriginSignal({ title, description, manufactureOrigin });
+  const isModern = originEvidence.later || modern.test(text);
   const archivalMill = archivalMillLabels.find(({ pattern }) => pattern.test(text));
   const mentionsArchivalTag = archivalMill && text.split(/[\n;!?]/).some((part) =>
     archivalMill.pattern.test(part) && /\b(?:tag|label|stamp)\b/i.test(part));
@@ -53,11 +55,12 @@ export function vintageSignals({ title, description }: Pick<ListingInput, "title
   const period = isModern || afterNineties || lateNineties.test(text) ? -2
     : before1999 || historicLabels.test(text) || mentionsArchivalTag ? 2 : fromNineties ? 1 : 0;
   const build = pureSynthetic || (blend && (light.test(shell) || !substantial)) ? -2 : substantial && (natural || reinforced) ? 2 : substantial || natural ? 1 : 0;
-  const eraNote = dated2000s && !isModern ? "Seller date language points to the 2000s. Check the label photos."
+  const eraNote = originEvidence.later ? originEvidence.note ?? "The named line points to a later release."
+    : dated2000s && !isModern ? "Seller date language points to the 2000s. Check the label photos."
     : period < 0 ? "Listing wording points to a newer garment or reissue."
     : period === 2 ? (archivalMill?.note ?? (before1999 ? "Seller date language points to before 1999. Check the label photos." : "A period label or origin is mentioned. Check the actual tag and garment."))
     : period === 1 ? "Seller mentions the 1990s. The exact year is open."
-    : archivalMill?.note ?? "Garment date is open.";
+    : originEvidence.note ?? archivalMill?.note ?? "Garment date is open.";
   const fabricNote = natural ? "Listing states 100% cotton or wool."
     : mixedFibers && substantial && build > 0 ? "Listing describes a blend with a substantial fabric or reinforced build."
     : cotton || wool ? `Listing mentions ${cotton && wool ? "cotton and wool" : cotton ? "cotton" : "wool"} in the shell. Check the fiber tag for percentages.`
@@ -68,7 +71,7 @@ export function vintageSignals({ title, description }: Pick<ListingInput, "title
     : !isModern && !afterNineties ? eraDecade : null;
   const sturdy2000s = decade === "y2k" && build > 0 && substantial && !light.test(shell);
   const constructionNote = construction.length ? `The listing mentions ${construction.map(({ label }) => label).join(", ")}. Check the detail photos.` : null;
-  return { decade, period, build, sturdy2000s, natural, eraNote, fabricNote, constructionNote, cotton, wool, sturdyBlend: mixedFibers && substantial && !pureSynthetic && !light.test(shell), canvas: canvas.test(shell) };
+  return { decade, period, build, originBoost: isModern ? 0 : originEvidence.boost, sturdy2000s, natural, eraNote, fabricNote, constructionNote, cotton, wool, sturdyBlend: mixedFibers && substantial && !pureSynthetic && !light.test(shell), canvas: canvas.test(shell) };
 }
 
 export function listingMeasurements(description = "") {

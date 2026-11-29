@@ -15,7 +15,7 @@ export function casualTopStyle(title: string) {
   return crewNeck.test(title) ? "crew-tee" : vNeck.test(title) ? "v-tee" : "tee";
 }
 
-export function isQualityCasualTop(item: { title: string; description?: string }) {
+export function isQualityCasualTop(item: { title: string; description?: string }, allowSubstantialUndated = false) {
   if (!casualTopStyle(item.title) || printOrRework.test(item.title)) return false;
   const signals = vintageSignals(item);
   if (signals.build < 0 || (signals.period < 0 && !signals.sturdy2000s)) return false;
@@ -23,6 +23,7 @@ export function isQualityCasualTop(item: { title: string; description?: string }
   if (/\bsingle[\s-]*stitch(?:ed)?\b/i.test(evidence)) return true;
   if (signals.period > 0) return signals.cotton || signals.build > 0 || /\b(?:blank|plain|solid|pocket|ringer|v[\s-]*notch)\b/i.test(item.title);
   if (signals.sturdy2000s) return true;
+  if (allowSubstantialUndated && signals.build > 0 && signals.cotton) return true;
   return (signals.build > 0 && /\b(?:v[\s-]*notch|double[\s-]*v|ringer)\b/i.test(evidence))
     || (signals.cotton && /\bmade in (?:the )?(?:u\.?s\.?a\.?|united states)\b/i.test(evidence));
 }

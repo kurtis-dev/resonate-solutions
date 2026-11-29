@@ -7,6 +7,7 @@ import { vintageSignals } from "./vintage-signals";
 import { matchLook, type LookHunt, type LookProfile } from "./look-search";
 import { isQualityCasualTop } from "./casual-tops";
 import { hasModernTourProductionClaim, isPeriodTourShirt } from "@/lib/seams/tour-shirts";
+import { originSearchLanes } from "./garment-origins";
 
 const day = 86_400_000;
 const ebay = "https://api.ebay.com";
@@ -129,13 +130,14 @@ function mapItem(item: EbayItem, now: number): LiveListing | null {
   const imageUrl = item.image?.imageUrl;
   if (!url || id !== url[1] || !imageUrl || !/^https:\/\/(?:[\w-]+\.)*ebayimg\.com\//i.test(imageUrl) || !item.title) return null;
   const description = item.shortDescription?.replace(/<[^>]*>/g, " ").slice(0, 1000);
+  const manufactureOrigin = item.localizedAspects?.find(({ name }) => /^(?:country (?:of origin|of manufacture)|country\/region of manufacture)$/i.test(name ?? ""))?.value?.trim().slice(0, 80);
   const garment = classifyGarment({ title: item.title });
   const sizes = (garment === "pants" ? pantsSizeTokens : shirtSizeTokens)(item.title.replace(/\b(?:[a-z]\.){2,}|\b[LS]\/[LS]\b/gi, ""));
   const fit = garment === "pants" ? shopSize(item.title, description ?? "", "", "pants") : {};
   const auction = item.buyingOptions?.includes("AUCTION") && !item.buyingOptions.includes("FIXED_PRICE");
   return {
     source: "ebay", externalId: id, title: item.title, imageUrl, imageUrls: ebayGallery(item), listedAt: listedAt && Number.isFinite(Date.parse(listedAt)) ? listedAt : new Date(now).toISOString(), endsAt: item.itemEndDate,
-    url: `https://www.ebay.com/itm/${id}`, description, condition: item.condition, size: fit.size ?? (sizes.join(" / ") || undefined), sizeBasis: fit.sizeBasis,
+    url: `https://www.ebay.com/itm/${id}`, description, manufactureOrigin, condition: item.condition, size: fit.size ?? (sizes.join(" / ") || undefined), sizeBasis: fit.sizeBasis,
     priceCents: moneyCents(auction ? item.currentBidPrice ?? item.price : item.price ?? item.currentBidPrice),
     priceKind: auction || (!item.price && item.currentBidPrice) ? "bid" : undefined,
     shippingCents: moneyCents(item.shippingOptions?.[0]?.shippingCost),
@@ -179,7 +181,7 @@ export async function searchSeamsEbayBrands(department: "men" | "women", shopLis
   }
   const clothingCategory = department === "men" ? "1059" : "15724";
   const teeCategory = department === "men" ? "15687" : "53159";
-  const lanes = [
+  const lanes: { q: string; category: string; casual: boolean; origin?: string }[] = [
     ...[...seamsBrandQueries, ...observedQueries].map((q) => ({ q, category: clothingCategory, casual: false })),
     { q: '(blank,plain,solid,pocket) ("single stitch","made in usa",heavyweight) (tee,"t shirt")', category: teeCategory, casual: true },
     { q: '("crew neck",crewneck) (heavyweight,"100% cotton","single stitch") (tee,"t shirt")', category: teeCategory, casual: true },
@@ -190,11 +192,14 @@ export async function searchSeamsEbayBrands(department: "men" | "women", shopLis
     { q: '(ringer,"pocket tee") ("single stitch","made in usa",1980s,1990s) (tee,"t shirt")', category: teeCategory, casual: true },
     { q: '("Hanes Beefy","Screen Stars","Fruit of the Loom","Russell Athletic",Healthknit) ("single stitch","made in usa") (blank,plain,solid,pocket)', category: teeCategory, casual: true },
     { q: '("v notch","double v","reverse weave",crewneck) (Champion,Russell,Hanes,Jerseys,"Fruit of the Loom") (blank,plain,solid,"made in usa",1980s,1990s) sweatshirt', category: clothingCategory, casual: true },
+    ...originSearchLanes(department).map(({ id, q, category }) => ({
+      q, category: category === "tee" ? teeCategory : clothingCategory, casual: category === "tee", origin: id,
+    })),
   ];
-  const searches = await Promise.allSettled(lanes.map(async ({ q, category }) => {
+  const searches = await Promise.allSettled(lanes.map(async ({ q, category, origin }) => {
     const params = new URLSearchParams({
-      q, category_ids: category, limit: "45", sort: "newlyListed",
-      filter: "conditions:{USED},deliveryCountry:US,buyingOptions:{FIXED_PRICE|AUCTION}",
+      q, category_ids: category, limit: origin ? "30" : "45", ...(origin ? {} : { sort: "newlyListed" }),
+      filter: "conditions:{USED},deliveryCountry:US,buyingOptions:{FIXED_PRICE|AUCTION}" + (origin ? ",searchInDescription:true" : ""),
     });
     const response = await fetch(`${ebay}/buy/browse/v1/item_summary/search?${params}`, {
       headers: { Authorization: `Bearer ${token}`, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US" },
@@ -204,15 +209,27 @@ export async function searchSeamsEbayBrands(department: "men" | "women", shopLis
     return ((await response.json()) as { itemSummaries?: EbayItem[] }).itemSummaries ?? [];
   }));
   const listings = new Map<string, LiveListing>();
+  const originMatches = new Map<string, string[]>();
   let completed = 0;
   for (let index = 0; index < searches.length; index++) {
     const result = searches[index];
+    const lane = lanes[index];
+    if (lane.origin) originMatches.set(lane.origin, []);
     if (result.status !== "fulfilled") continue;
     completed++;
     for (const item of result.value) {
       const listing = mapItem(item, now);
       if (!listing || listing.priceCents == null) continue;
-      if (lanes[index].casual) {
+      if (lane.origin) {
+        const signals = vintageSignals(listing);
+        if (classifyGarment(listing) === "unknown" || signals.build < 0
+          || (lane.casual ? !isQualityCasualTop(listing, true) : excluded.test(listing.title))
+          || (signals.period <= 0 && signals.build === 0 && !signals.wool && !signals.cotton)) continue;
+        originMatches.get(lane.origin)?.push(listing.externalId);
+        if (!listings.has(listing.externalId)) listings.set(listing.externalId, { ...listing, originSearch: lane.origin });
+        continue;
+      }
+      if (lane.casual) {
         if (isQualityCasualTop(listing) && classifyGarment(listing) === "shirt") listings.set(listing.externalId, listing);
         continue;
       }
@@ -226,7 +243,16 @@ export async function searchSeamsEbayBrands(department: "men" | "women", shopLis
   }
   const unavailableIds: string[] = [];
   const newest = Array.from(listings.values()).sort((a, b) => b.listedAt.localeCompare(a.listedAt));
-  await Promise.allSettled(newest.slice(0, 12).map(async (item) => {
+  // Sample across lanes so a high-volume brand can't use the entire detail budget.
+  const originCandidates = new Set<string>();
+  for (const ids of Array.from(originMatches.values())) {
+    const id = ids.find((entry) => !originCandidates.has(entry) && listings.get(entry)?.originSearch);
+    if (id) originCandidates.add(id);
+  }
+  const detailIds = new Set([...newest.slice(0, 12).map((item) => item.externalId), ...Array.from(originCandidates).slice(0, 24)]);
+  await Promise.allSettled(Array.from(detailIds).map(async (id) => {
+    const item = listings.get(id);
+    if (!item) return;
     const params = new URLSearchParams({ legacy_item_id: item.externalId });
     const response = await fetch(`${ebay}/buy/browse/v1/item/get_item_by_legacy_id?${params}`, {
       headers: { Authorization: `Bearer ${token}`, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US" },
@@ -238,10 +264,29 @@ export async function searchSeamsEbayBrands(department: "men" | "women", shopLis
       || (statuses?.length && statuses.every((status) => status === "OUT_OF_STOCK"))) {
       listings.delete(item.externalId);
       unavailableIds.push(item.externalId);
+    } else if (details && (item.originSearch || originCandidates.has(id))) {
+      const richer = mapItem(details, now);
+      const listingYear = details.localizedAspects?.find(({ name }) => /^year manufactured$/i.test(name ?? ""))?.value;
+      const year = /^\d{4}$/.test(listingYear ?? "") ? `Year manufactured: ${listingYear}` : "";
+      listings.set(id, { ...item, manufactureOrigin: richer?.manufactureOrigin ?? item.manufactureOrigin,
+        imageUrls: richer?.imageUrls?.length ? richer.imageUrls : item.imageUrls,
+        description: [richer?.description ?? item.description, year].filter(Boolean).join("\n") || undefined });
     }
   }));
+  const originRun = lanes.flatMap((lane, index) => {
+    if (!lane.origin) return [];
+    const result = searches[index];
+    const matched = new Set(originMatches.get(lane.origin)?.filter((id) => listings.has(id))).size;
+    return [[lane.origin, result.status === "fulfilled" ? matched : String(result.reason).slice(0, 80)]];
+  });
+  const additional = Array.from(listings.values()).filter((item) => item.originSearch);
+  console.info("Seams eBay origin searches", JSON.stringify({ department, additional: additional.length,
+    withoutVintageInTitle: additional.filter((item) => !/\bvintage\b/i.test(item.title)).length, lanes: originRun }));
   return { status: completed === searches.length ? "searched" : completed ? "partial" : "unavailable",
-    listings: newest.filter((item) => listings.has(item.externalId)), unavailableIds };
+    listings: newest.flatMap((item) => {
+      const current = listings.get(item.externalId);
+      return current ? [current] : [];
+    }), unavailableIds };
 }
 
 export async function searchSeamsEbayTourShirts(): Promise<SourceResult> {

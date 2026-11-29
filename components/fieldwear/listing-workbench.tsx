@@ -35,6 +35,7 @@ export type ListingView = {
   priceCents:number|null; priceKind?:"bid"; shippingCents:number|null; pickupAvailable?:boolean; size:string|null; condition:string|null;
   sizeBasis?:"tag" | "seller-fit" | "measured";
   sellerName?:string | null;
+  manufactureOrigin?:string;
   colors:ColorFamily[];
   measurements:string[]; vintage:ReturnType<typeof vintageSignals>;
   lookNote?: string | null;
@@ -851,6 +852,7 @@ function ListingCard({ item, grid = false, priority = false, showSimilar = true,
     { label: "Condition", value: item.condition },
     { label: "Fabric", value: item.vintage.fabricNote },
     { label: "Construction", value: item.vintage.constructionNote },
+    { label: "Made in", value: item.manufactureOrigin ? `${item.manufactureOrigin} (seller-reported)` : null },
     { label: "Color", value: item.colors.join(", ") },
     { label: "Era", value: item.vintage.eraNote },
     { label: "Pickup", value: item.pickupAvailable ? (item.source === "fredgoodwill" ? "Check pickup eligibility and scheduling at Goodwill checkout." : "Check pickup availability and details with the seller.") : null },

@@ -1,0 +1,927 @@
+{
+  "schemaVersion": 1,
+  "brands": [
+    {
+      "id": "woolrich",
+      "label": "Woolrich",
+      "aliases": [
+        "Woolrich"
+      ],
+      "searches": [
+        {
+          "q": "Woolrich (chamois,\"heavy cotton\",\"heavy flannel\")",
+          "department": "any",
+          "category": "clothing"
+        },
+        {
+          "q": "Woolrich chamois (USA,\"United States\")",
+          "department": "any",
+          "category": "clothing"
+        },
+        {
+          "q": "Woolrich wool (sweater,crewneck) (China,PRC)",
+          "department": "any",
+          "category": "clothing"
+        },
+        {
+          "q": "Woolrich wool (sweater,crewneck) \"Hong Kong\"",
+          "department": "any",
+          "category": "clothing"
+        },
+        {
+          "q": "Woolrich cotton (\"shaker knit\",sweater) Taiwan",
+          "department": "any",
+          "category": "clothing"
+        },
+        {
+          "q": "\"Woolrich Woman\" (Macau,3740)",
+          "department": "women",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "chamois",
+          "origins": [
+            "United States"
+          ],
+          "years": "1982 and fall 1989",
+          "basis": "garment",
+          "note": "A period catalog lists U.S.-made cotton chamois. A federal report separately documents Pennsylvania shirt production.",
+          "sources": [
+            "https://saearchives.net/wp-content/uploads/2023/10/1989_Fall_the_record_Vol109_No3__.pdf",
+            "https://stacks.cdc.gov/view/cdc/172908/cdc_172908_DS1.pdf"
+          ]
+        },
+        {
+          "line": "sweater|crew neck|crewneck|pullover|knit",
+          "origins": [
+            "China",
+            "Hong Kong"
+          ],
+          "years": "1981",
+          "basis": "production",
+          "note": "Woolrich booked sweater orders from mainland China and Hong Kong in 1981. This does not establish a specific style or end date.",
+          "sources": [
+            "https://iiif.library.cmu.edu/file/Heinz_box00158_fld00005_bdl0006_doc0001/Heinz_box00158_fld00005_bdl0006_doc0001.pdf#page=2"
+          ]
+        },
+        {
+          "line": "wool crewneck|wool crew neck|crewneck wool|sae71",
+          "origins": [
+            "Hong Kong"
+          ],
+          "years": "fall 1989",
+          "basis": "garment",
+          "note": "A 1989 catalog shows a Woolrich wool crewneck from British Hong Kong.",
+          "sources": [
+            "https://saearchives.net/wp-content/uploads/2023/10/1989_Fall_the_record_Vol109_No3__.pdf"
+          ]
+        },
+        {
+          "line": "shaker knit|sae70",
+          "origins": [
+            "Taiwan"
+          ],
+          "years": "fall 1989",
+          "basis": "garment",
+          "note": "A 1989 catalog shows a Woolrich cotton shaker knit from Taiwan R.O.C.",
+          "sources": [
+            "https://saearchives.net/wp-content/uploads/2023/10/1989_Fall_the_record_Vol109_No3__.pdf"
+          ]
+        },
+        {
+          "line": "3740",
+          "origins": [
+            "Macau"
+          ],
+          "years": "1990–91",
+          "basis": "garment",
+          "note": "A 1991 customs ruling describes a Macau hangtag for Woolrich Woman style 3740.",
+          "sources": [
+            "https://www.customsmobile.com/rulings/docview?doc_id=733840"
+          ]
+        },
+        {
+          "line": "",
+          "origins": [
+            "Mexico"
+          ],
+          "years": "by 1999",
+          "basis": "production",
+          "note": "Some assembly had moved to Mexico by 1999. The record does not date an individual garment.",
+          "sources": [
+            "https://www.latimes.com/archives/la-xpm-1999-may-31-fi-42779-story.html"
+          ]
+        },
+        {
+          "line": "",
+          "origins": [
+            "China",
+            "Hong Kong",
+            "Thailand",
+            "India"
+          ],
+          "years": "2010",
+          "basis": "context",
+          "note": "Woolrich also named all four manufacturing locations in 2010. An origin tag can span decades.",
+          "sources": [
+            "https://www.snewsnet.com/news/woolrich-links-updated-brand-direction-with-strong-heritage-roots"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "hanes",
+      "label": "Hanes",
+      "aliases": [
+        "Hanes",
+        "Hanes Her Way",
+        "Beefy-T"
+      ],
+      "searches": [
+        {
+          "q": "Hanes (Honduras,\"El Salvador\") (tee,\"t shirt\",pocket)",
+          "department": "any",
+          "category": "tee"
+        },
+        {
+          "q": "Hanes (\"Beefy-T\",\"single stitch\") (pocket,cotton,crewneck)",
+          "department": "any",
+          "category": "tee"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "tee|t shirt|crewneck|undershirt",
+          "origins": [
+            "Honduras",
+            "El Salvador"
+          ],
+          "years": "mid-1990s",
+          "basis": "production",
+          "note": "Trade reports document Hanes assembly in Honduras and El Salvador. Exact blank attribution stays open.",
+          "sources": [
+            "https://www.usitc.gov/publications/332/pub3032.pdf",
+            "https://www.usitc.gov/publications/ittr/pub3335.PDF"
+          ]
+        },
+        {
+          "line": "beefy t",
+          "origins": [],
+          "years": "1975 to current",
+          "basis": "context",
+          "note": "The Beefy-T line started in 1975 and is still sold, including an archival bull logo variant.",
+          "sources": [
+            "https://www.hanes.com/products/hanes-beefy-t-unisex-heavyweight-cotton-graphic-t-shirt-bull-logo/5180bf-beefhd"
+          ]
+        },
+        {
+          "line": "",
+          "origins": [
+            "Bangladesh"
+          ],
+          "years": "2023",
+          "basis": "context",
+          "note": "Hanes Australasia reports Bangladesh sourcing. A U.S.-market Hanes tee from Bangladesh before 1999 remains unverified.",
+          "sources": [
+            "https://modernslaveryregister.gov.au/statements/vACJ3RBbVu7moPE/pdf/"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "levis",
+      "label": "Levi’s",
+      "aliases": [
+        "Levi's",
+        "Levis",
+        "Levi Strauss"
+      ],
+      "searches": [
+        {
+          "q": "(\"Levi Strauss\",Levis) (501,505,\"type iii\") (Scotland,Belgium,Mexico,Hong Kong)",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "jeans|denim|501|505|type iii",
+          "origins": [
+            "Belgium",
+            "France",
+            "Mexico",
+            "Scotland",
+            "Hong Kong",
+            "Macau",
+            "Argentina",
+            "Canada"
+          ],
+          "years": "1971",
+          "basis": "production",
+          "note": "Company records describe overseas production for overseas markets. Inspect the model, care tag and factory stamp.",
+          "sources": [
+            "https://digicoll.lib.berkeley.edu/record/217343/files/levi_strauss__w.pdf",
+            "https://www.levi.com/US/en_US/features/general-faq"
+          ]
+        },
+        {
+          "line": "",
+          "origins": [
+            "United States"
+          ],
+          "years": "2003",
+          "basis": "context",
+          "note": "Levi’s announced closure of its last company-owned U.S. sewing plants. The announcement applies to those facilities.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/94845/000119312503054192/dex991.htm"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "lee",
+      "label": "Lee",
+      "aliases": [
+        "Lee"
+      ],
+      "searches": [
+        {
+          "q": "Lee (jeans,denim) (Scotland,Mexico,China)",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "jeans|denim",
+          "origins": [
+            "Scotland"
+          ],
+          "years": "1981",
+          "basis": "production",
+          "note": "The Greenock factory documented Lee jeans production in 1981.",
+          "sources": [
+            "https://www.inverclyde.gov.uk/news/2021/aug/lee-jeans-40th-anniversary-event"
+          ]
+        },
+        {
+          "line": "jeans|denim",
+          "origins": [
+            "China",
+            "Mexico"
+          ],
+          "years": "1994–95",
+          "basis": "production",
+          "note": "VF documents a China venture and Mexican licensee investment. The transactions do not establish individual manufacturing dates.",
+          "sources": [
+            "https://www.vfc.com/investors/financial-information/sec-filings/content/0000893220-96-000481/0000893220-96-000481.pdf"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "wrangler",
+      "label": "Wrangler / Blue Bell",
+      "aliases": [
+        "Wrangler",
+        "Blue Bell"
+      ],
+      "searches": [
+        {
+          "q": "Wrangler (13MWZ,936,jeans) (\"Costa Rica\",Honduras,Mexico)",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "jeans|denim|13mwz|936",
+          "origins": [
+            "Costa Rica",
+            "Honduras",
+            "Mexico"
+          ],
+          "years": "1990–96",
+          "basis": "production",
+          "note": "Wrangler expanded in the three countries during the 1990s while U.S. production continued. Models span eras.",
+          "sources": [
+            "https://repositorio.cepal.org/bitstream/handle/11362/4459/S00090737_en.pdf?isAllowed=y&sequence=1",
+            "https://www.vfc.com/investors/financial-information/sec-filings/content/0000893220-96-000481/0000893220-96-000481.pdf"
+          ]
+        },
+        {
+          "line": "",
+          "origins": [
+            "Belgium"
+          ],
+          "years": "1962",
+          "basis": "context",
+          "note": "Blue Bell opened a Belgian plant in 1962.",
+          "sources": [
+            "https://www.wrangler.com/history.html"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "dickies",
+      "label": "Dickies",
+      "aliases": [
+        "Dickies"
+      ],
+      "searches": [
+        {
+          "q": "Dickies Honduras (denim,jeans,carpenter)",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "denim|jeans",
+          "origins": [
+            "Honduras"
+          ],
+          "years": "1990 and 1998",
+          "basis": "production",
+          "note": "Choloma began with denim pants in 1990. Department of Labor reporting documents Dickies-labeled work in Honduras.",
+          "sources": [
+            "https://www.ahm-honduras.com/zipodemos/revista/pdf/zipodemos-2010-1.pdf",
+            "https://www.dol.gov/sites/dolgov/files/ILAB/legacy/files/Final_Report_of_Review-Honduras_Submission_022715_redacted.pdf"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "carhartt",
+      "label": "Carhartt",
+      "aliases": [
+        "Carhartt"
+      ],
+      "searches": [
+        {
+          "q": "Carhartt Mexico (duck,canvas,carpenter,\"double knee\")",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "duck|canvas|carpenter|double knee",
+          "origins": [
+            "Mexico"
+          ],
+          "years": "1997",
+          "basis": "production",
+          "note": "The Pénjamo plant opened in 1997 according to local reporting. Government procurement records corroborate its location.",
+          "sources": [
+            "https://periodicocorreo.com.mx/amp/municipios/2023/oct/09/cierra-la-empresa-maquiladora-carhartt-en-penjamo-dejara-sin-trabajo-a-700-personas-83253.html",
+            "https://www.maine.gov/future/sites/maine.gov.dafs.bbm.procurementservices/files/inline-files/MA%20190831-184%20-%20Carhartt%20Clothing.pdf"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "pointer",
+      "label": "Pointer / L.C. King",
+      "aliases": [
+        "Pointer",
+        "LC King",
+        "L.C. King"
+      ],
+      "searches": [
+        {
+          "q": "(Pointer,\"LC King\",\"L.C. King\") (\"hickory stripe\",\"chore coat\",duck,Bristol)",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "",
+          "origins": [
+            "United States"
+          ],
+          "years": "historical through 2010s",
+          "basis": "context",
+          "note": "Bristol, Tennessee production spans decades. Older label artwork can help.",
+          "sources": [
+            "https://www.commarts.com/exhibit/pointer-brands-refresh"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "pendleton",
+      "label": "Pendleton",
+      "aliases": [
+        "Pendleton"
+      ],
+      "searches": [
+        {
+          "q": "Pendleton wool (shirt,jacket,board) Mexico",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "shirt|jacket",
+          "origins": [
+            "Mexico"
+          ],
+          "years": "1996–97",
+          "basis": "production",
+          "note": "A mid-1990s apparel transfer is documented. The label and model can narrow the date.",
+          "sources": [
+            "https://www.ilo.org/sites/default/files/wcmsp5/groups/public/@ed_protect/@protrav/@migrant/documents/publication/wcms_201213.pdf#page=36"
+          ]
+        },
+        {
+          "line": "",
+          "origins": [
+            "United States"
+          ],
+          "years": "circa 1991; later tag circa 1995–2008",
+          "basis": "context",
+          "note": "The illustrated neck-label guide distinguishes shirt tag designs. The later design spans the pre-1999 cutoff.",
+          "sources": [
+            "https://www.pendleton-usa.com/on/demandware.static/-/Library-Sites-library-shared/default/v3b368daa563b2febd9ad00a07a189a89e4d7e2d4/assets/files/pdf/Centennial_of_Shirts_WOVEN.pdf#page=10"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "eddie-bauer",
+      "label": "Eddie Bauer",
+      "aliases": [
+        "Eddie Bauer"
+      ],
+      "searches": [
+        {
+          "q": "\"Eddie Bauer\" (flannel,\"single needle\") \"Dominican Republic\"",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "flannel|single needle",
+          "origins": [
+            "Dominican Republic"
+          ],
+          "years": "estimated 1990s",
+          "basis": "garment",
+          "note": "A collection inventory documents one single-needle cotton flannel. Seattle appears in the brand wording.",
+          "sources": [
+            "https://www.vof.org/wp-content/uploads/2021/08/Final_Inventory_Dawson.pdf#page=74"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "ll-bean",
+      "label": "L.L.Bean",
+      "aliases": [
+        "L.L.Bean",
+        "LL Bean",
+        "LLBean"
+      ],
+      "searches": [
+        {
+          "q": "(\"L.L.Bean\",\"LL Bean\") Norway (birdseye,\"bird eye\",wool)",
+          "department": "any",
+          "category": "clothing"
+        },
+        {
+          "q": "(\"L.L.Bean\",\"LL Bean\") (\"flannel lined\",chamois) (denim,cotton,shirt)",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "birdseye|bird eye|sweater|pullover",
+          "origins": [
+            "Norway"
+          ],
+          "years": "1960s",
+          "basis": "garment",
+          "note": "The Met records a Norwegian Bean sweater from the 1960s. The style continued.",
+          "sources": [
+            "https://www.metmuseum.org/art/collection/search/91721"
+          ]
+        },
+        {
+          "line": "chamois",
+          "origins": [
+            "Portugal"
+          ],
+          "years": "later migration; exact year open",
+          "basis": "context",
+          "note": "Bean’s description mentions a later move of this shirt to Portugal. Scope is the chamois model.",
+          "sources": [
+            "https://www.llbean.com/llb/shop/518257?nav=F5t518257-518282&page=newsroom-tbd-06"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "patagonia",
+      "label": "Patagonia",
+      "aliases": [
+        "Patagonia",
+        "Pataloha"
+      ],
+      "searches": [
+        {
+          "q": "Patagonia (\"Stand Up\",\"Pataloha\",52321) (cotton,canvas,\"Hong Kong\")",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "pataloha|52321",
+          "origins": [
+            "United States"
+          ],
+          "years": "line launched 1986",
+          "basis": "production",
+          "note": "Patagonia documents the line launch. Verify country and style code against the individual care tag.",
+          "sources": [
+            "https://eu.patagonia.com/pl/en/stories/culture/community/the-aloha-shirt-spirit-of-the-islands/story-31160.html",
+            "https://note.com/chriskate_nrsh/n/n5193eba745e6?hl=en"
+          ]
+        },
+        {
+          "line": "stand up",
+          "origins": [
+            "Hong Kong"
+          ],
+          "years": "seller-attributed 1980s–early 1990s",
+          "basis": "context",
+          "note": "Photographed dealer specimens are leads. Patagonia’s style and season codes can corroborate a garment.",
+          "sources": [
+            "https://oldschooloutdoor.com/products/1982-patagonia-mens-original-cotton-canvas-stand-up-shorts-light-tan-32",
+            "https://www.patagonia.ca/faqs-product-info.html"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "bemidji",
+      "label": "Bemidji Woolen Mills",
+      "aliases": [
+        "Bemidji"
+      ],
+      "searches": [
+        {
+          "q": "Bemidji (wool,\"Paul Bunyan\",\"Lumber Jac\")",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "paul bunyan|lumber jac",
+          "origins": [
+            "United States",
+            "England"
+          ],
+          "years": "historical to current",
+          "basis": "context",
+          "note": "Current shirts can use English cloth and Minnesota tailoring. Local labels alone span eras.",
+          "sources": [
+            "https://www.bemidjiwoolenmills.com/app.php?itemid=bm07_20&nav=details"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "liz-claiborne",
+      "label": "Liz Claiborne / Liz Wear",
+      "aliases": [
+        "Liz Claiborne",
+        "Liz Wear",
+        "Lizwear"
+      ],
+      "searches": [
+        {
+          "q": "(\"Liz Wear\",Lizwear) Indonesia (shirt,blouse)",
+          "department": "women",
+          "category": "clothing"
+        },
+        {
+          "q": "\"Liz Claiborne\" \"Hong Kong\" (twill,skirt)",
+          "department": "women",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "skirt|twill",
+          "origins": [
+            "Hong Kong"
+          ],
+          "years": "1985",
+          "basis": "garment",
+          "note": "The Smithsonian records a Hong Kong cotton-blend twill skirt.",
+          "sources": [
+            "https://www.americanhistory.si.edu/collections/object/nmah_328396"
+          ]
+        },
+        {
+          "line": "shirt|blouse",
+          "origins": [
+            "Indonesia"
+          ],
+          "years": "1986–88",
+          "basis": "garment",
+          "note": "The Smithsonian records an Indonesia-made Liz Wear shirt.",
+          "sources": [
+            "https://www.americanhistory.si.edu/collections/object/nmah_1216098"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "laura-ashley",
+      "label": "Laura Ashley",
+      "aliases": [
+        "Laura Ashley"
+      ],
+      "searches": [
+        {
+          "q": "\"Laura Ashley\" (Wales,\"Great Britain\") (cotton,corduroy,dress)",
+          "department": "women",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "dress",
+          "origins": [
+            "Wales",
+            "Great Britain"
+          ],
+          "years": "circa 1978–87",
+          "basis": "garment",
+          "note": "Both origin wordings are documented on dated dresses. The wordings overlapped.",
+          "sources": [
+            "https://www.fashionmuseum.co.uk/sites/www.bathvenues.co.uk/files/2022-10/Object%2520Description%252023.pdf",
+            "https://www.thehenryford.org/collections/explore/artifact/514273",
+            "https://digital.library.unt.edu/ark:/67531/metadc1637117/"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "ralph-lauren",
+      "label": "Ralph Lauren",
+      "aliases": [
+        "Ralph Lauren",
+        "Polo Jeans"
+      ],
+      "searches": [
+        {
+          "q": "\"Ralph Lauren\" Malaysia cotton (shirt,\"button down\")",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "shirt|button down",
+          "origins": [
+            "Malaysia"
+          ],
+          "years": "1990–94",
+          "basis": "garment",
+          "note": "A museum collection dates a Malaysian 100% cotton button-down to 1990–94.",
+          "sources": [
+            "https://americanhistory.si.edu/collections/object/nmah_2023607"
+          ]
+        },
+        {
+          "line": "trousers|pants|jeans",
+          "origins": [
+            "United States"
+          ],
+          "years": "1999",
+          "basis": "context",
+          "note": "The Smithsonian documents U.S. Polo Jeans trousers in 1999.",
+          "sources": [
+            "https://www.americanhistory.si.edu/collections/object/nmah_600029"
+          ]
+        },
+        {
+          "line": "golf shirt|polo shirt",
+          "origins": [
+            "Maldives"
+          ],
+          "years": "2000 ruling",
+          "basis": "context",
+          "note": "Customs records a polo shirt’s Maldives origin and distinguishes work done in Sri Lanka.",
+          "sources": [
+            "https://rulings.cbp.gov/ruling/E88990"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "j-crew",
+      "label": "J.Crew",
+      "aliases": [
+        "J.Crew",
+        "J Crew"
+      ],
+      "searches": [
+        {
+          "q": "(\"J.Crew\",\"J Crew\") (wool,cotton) (sweater,cardigan,twill)",
+          "department": "any",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "",
+          "origins": [],
+          "years": "1998",
+          "basis": "context",
+          "note": "FY1998 reporting describes sourcing from vendors in over 30 countries. Product-level anchors remain open.",
+          "sources": [
+            "https://www.annualreports.com/HostedData/AnnualReportArchive/j/NYSE_JCG_1998.pdf#page=4"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "esprit",
+      "label": "Esprit",
+      "aliases": [
+        "Esprit"
+      ],
+      "searches": [
+        {
+          "q": "(\"Esprit Sport\",Esprit) (cotton,denim,wool) (jacket,shirt,pants)",
+          "department": "women",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "",
+          "origins": [],
+          "years": "2022",
+          "basis": "context",
+          "note": "The company reports Archive Re-issue and Rest & Recreation collections styled after its historical originals.",
+          "sources": [
+            "https://www1.hkexnews.hk/listedco/listconews/sehk/2023/0330/2023033002734.pdf"
+          ]
+        }
+      ],
+      "later": [
+        {
+          "line": "archive re issue|archive reissue|rest recreation|rest and recreation",
+          "since": 2022,
+          "note": "Esprit documented these collections in its 2022 report.",
+          "source": "https://www1.hkexnews.hk/listedco/listconews/sehk/2023/0330/2023033002734.pdf"
+        }
+      ]
+    },
+    {
+      "id": "banana-republic",
+      "label": "Banana Republic",
+      "aliases": [
+        "Banana Republic"
+      ],
+      "searches": [
+        {
+          "q": "\"Banana Republic\" \"Hong Kong\" (denim,blouse,\"snap shirt\")",
+          "department": "women",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "snap shirt|denim shirt|blouse",
+          "origins": [
+            "Hong Kong"
+          ],
+          "years": "1994–96",
+          "basis": "garment",
+          "note": "The Smithsonian records a Hong Kong denim snap shirt and a blouse.",
+          "sources": [
+            "https://www.americanhistory.si.edu/pt/collections/object/nmah_881352",
+            "https://www.americanhistory.si.edu/collections/object/nmah_600107"
+          ]
+        },
+        {
+          "line": "denim trousers|denim pants",
+          "origins": [
+            "United States"
+          ],
+          "years": "1994–95",
+          "basis": "garment",
+          "note": "The same museum documents U.S.-made trousers under the same Banana Republic Denim label as the Hong Kong shirt.",
+          "sources": [
+            "https://www.americanhistory.si.edu/pt/collections/object/nmah_881351"
+          ]
+        }
+      ],
+      "later": []
+    },
+    {
+      "id": "gap",
+      "label": "Gap",
+      "aliases": [
+        "Gap",
+        "Gap Denim"
+      ],
+      "searches": [
+        {
+          "q": "Gap Singapore (turtleneck,cotton,knit)",
+          "department": "women",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "turtleneck|turtle neck",
+          "origins": [
+            "Singapore"
+          ],
+          "years": "1996",
+          "basis": "garment",
+          "note": "A Smithsonian turtleneck records Singapore origin.",
+          "sources": [
+            "https://americanhistory.si.edu/collections/object/nmah_600106"
+          ]
+        }
+      ],
+      "later": [
+        {
+          "line": "1969 premium jeans|1969 premium denim|1969 premium jean",
+          "since": 2009,
+          "note": "Gap launched 1969 Premium Jeans in 2009. The number is a collection name.",
+          "source": "https://www.gapinc.com/en-us/articles/2009/08/gap-introduces-america-s-best-fitting-premium-jean"
+        },
+        {
+          "line": "archive re issue|archive reissue",
+          "since": 2017,
+          "note": "Gap’s archive collection was offered as a later reissue.",
+          "source": "https://www.gapinc.com/ja-jp/articles/2017/02/gap-launches-limited-edition-%E2%80%9990s-collection"
+        }
+      ]
+    },
+    {
+      "id": "flora-kung",
+      "label": "Flora Kung",
+      "aliases": [
+        "Flora Kung"
+      ],
+      "searches": [
+        {
+          "q": "\"Flora Kung\" Korea (silk,dress,jacquard)",
+          "department": "women",
+          "category": "clothing"
+        }
+      ],
+      "evidence": [
+        {
+          "line": "dress|jacquard",
+          "origins": [
+            "South Korea"
+          ],
+          "years": "1988",
+          "basis": "garment",
+          "note": "A dated silk jacquard dress bears a Made in Korea label.",
+          "sources": [
+            "https://www.americanhistory.si.edu/ne/collections/object/nmah_745776"
+          ]
+        }
+      ],
+      "later": []
+    }
+  ]
+}

@@ -17,7 +17,7 @@ export const interestLabels = {
 const sourceKey = (listing: LiveListing) => `${listing.source}:${listing.externalId}`;
 export { sourceKey as seamsListingKey };
 const maxUnverifiedAge = 36 * 60 * 60 * 1000;
-const catalogRulesVersion = 6;
+const catalogRulesVersion = 7;
 const observationKey = (item: LiveListing) => item.source === "ebay"
   ? item.seller === "Goodwill on eBay" ? "ebay-goodwill" : "ebay-brands"
   : item.source;
@@ -158,7 +158,7 @@ export function matchSeamsCatalog(catalog: CatalogRow[], settings: MemberSetting
       if (tourRow && tour === "include" && !departmentMatch({ title: item.title, garmentKind: kind }, settings.department)) continue;
       if (!sizeMatch({ ...item, garmentKind: kind }, fitPreferences)) continue;
       if (item.priceCents == null || (settings.budget != null && item.priceCents + (item.shippingCents ?? 0) > Math.round(settings.budget * 100))) continue;
-      if (!searchTerms.every((term) => term.test(`${item.title} ${item.description ?? ""}`))) continue;
+      if (!searchTerms.every((term) => term.test(`${item.title} ${item.description ?? ""} ${item.manufactureOrigin ?? ""}`))) continue;
       if (email && settings.interests.length && !settings.interests.some((interest) => matchesInterest(item, kind, interest))) continue;
       unique.set(sourceKey(item), item);
     }
@@ -168,9 +168,10 @@ export function matchSeamsCatalog(catalog: CatalogRow[], settings: MemberSetting
     const signals = vintageSignals(item);
     const taste = settings.interests.filter((interest) => matchesInterest(item, kind, interest)).length;
     const arrived = item.catalogFirstSeenAt ? Date.parse(item.catalogFirstSeenAt) : Date.parse(item.listedAt);
-    const newest = tour === "include" && now - arrived < 7 * 86_400_000 ? arrived : 0;
-    return { item, rank: taste * 100 + signals.period * 10 + signals.build * 5, newest };
-  }).sort((a, b) => b.newest - a.newest || b.rank - a.rank || b.item.listedAt.localeCompare(a.item.listedAt)).map(({ item }) => item);
+    const recentDay = tour === "include" && now - arrived < 7 * 86_400_000 ? Math.floor(arrived / 86_400_000) : 0;
+    return { item, rank: taste * 100 + signals.period * 10 + signals.build * 5 + signals.originBoost, recentDay, newerGarment: signals.period < 0 };
+  }).sort((a, b) => Number(a.newerGarment) - Number(b.newerGarment) || b.recentDay - a.recentDay
+    || b.rank - a.rank || b.item.listedAt.localeCompare(a.item.listedAt)).map(({ item }) => item);
 }
 
 export function goodwillShelf(items: LiveListing[], workPantsOnly: boolean) {
@@ -201,7 +202,8 @@ export function previewSeamsCatalog(items: LiveListing[], includeHighlights: boo
     { matches: isGoodwillEbay, minimum: 24 },
     { matches: (item: LiveListing) => isVintageShop(item.source) && item.source !== "fredgoodwill", minimum: 48 },
     { matches: isSturdy2000s, minimum: 4 },
-    { matches: isQualityCasualTop, minimum: 24 },
+    { matches: (item: LiveListing) => Boolean(item.originSearch) && vintageSignals(item).period >= 0, minimum: 24 },
+    { matches: (item: LiveListing) => isQualityCasualTop(item), minimum: 24 },
     { matches: (item: LiveListing) => casualTopStyle(item.title) === "crew-tee", minimum: 12 },
     { matches: (item: LiveListing) => casualTopStyle(item.title) === "v-tee", minimum: 12 },
   ] : [];

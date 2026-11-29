@@ -48,6 +48,7 @@ export function toListingView(
     measurements:listingMeasurements(input.description),
     vintage:vintageSignals(input),
     condition:input.condition ?? null,
+    manufactureOrigin:input.manufactureOrigin,
     firstSeenAt,
     lastSeenAt,
     totalScore:rescored.total,

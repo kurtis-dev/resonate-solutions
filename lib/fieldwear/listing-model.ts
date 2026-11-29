@@ -1,6 +1,7 @@
 import { departmentMatch, sizeMatch, type ScoutPreferences } from "./preferences";
 import type { VintageShopSource } from "./marketplace-directory";
 import { casualTopStyle } from "./casual-tops";
+import { garmentOriginSignal } from "./garment-origins";
 
 export const marketplaceHosts = {
   ebay: ["ebay.com", "www.ebay.com"],
@@ -34,6 +35,7 @@ export type ListingInput = {
   color?: string | null;
   condition?: string | null;
   seller?: string | null;
+  manufactureOrigin?: string;
 };
 
 export type ListingEvidence = {
@@ -115,11 +117,7 @@ const tasteSignals:Array<[RegExp, string, number]> = [
 // pre-1985 example is plausible; a second independent clue is required for the period lane.
 const pre85Makers = /l\.?l\.?\s*bean|woolrich|pendleton|big mac|big yank|five brother|oshkosh|sears|roebucks|hercules|fieldmaster|frostproof|king kole|washington dee cee|carhartt|wrangler|lee|key imperial|key work|cabela'?s|red head|filson|bemidji|wool o'? the west|richman brothers|pilgrim|towncraft|foremost|headlight|sweet[- ]orr|pointer brand|round house|big smith/i;
 const post85Makers = /duluth trading|legendary whitetails|dixxon|amazon essentials|ridgecut toughwear|ariat|untuckit|roark revival|faherty/i;
-const heritageBrand = /l\.?l\.?\s*bean|woolrich|pendleton|big mac|big yank|five brother|oshkosh|sears|roebucks|hercules|fieldmaster|frostproof|king kole|washington dee cee|carhartt|wrangler|lee|key imperial|key work|cabela'?s|red head|filson|bemidji/i;
 const periodCountry = /made in (?:the )?u\.?s\.?a\.?|usa made|made in (?:canada|england|scotland|ireland|japan)/i;
-// These origins are not quality judgments. Paired with a US heritage label, they are a
-// useful production-generation contradiction, but cannot date an unrelated maker.
-const laterHeritageOrigin = /made in (?:china|vietnam|bangladesh|cambodia|jordan|lesotho|sri lanka|indonesia|thailand)|imported from (?:china|vietnam|bangladesh|cambodia)/i;
 const strongPre85Date = /\b(?:19[3-7]\d|198[0-5])\b|\b(?:19[3-7]0s|30s|40s|50s|60s|70s)\b|early (?:80s|1980s)|pre[ -]?1985/i;
 const explicitPost85Date = /\b(?:198[6-9]|199\d|20[0-2]\d)\b|\b(?:late 80s|90s|1990s|y2k|2000s|2010s|2020s)\b/i;
 const periodHardware = /talon|scovill|gripper|union label|single stitch|paper tag|lot number/i;
@@ -208,7 +206,7 @@ export function scoreListing(input: ListingInput, preferences?: ScoutPreferences
   const hasExplicitPre85Date = strongPre85Date.test(text);
   const hasPeriodOrigin = periodCountry.test(text);
   const hasPeriodHardware = periodHardware.test(text);
-  const hasLaterHeritageOrigin = heritageBrand.test(text) && laterHeritageOrigin.test(text);
+  const originEvidence = garmentOriginSignal(input);
   const approvedBeanIndiaReference = /l\.?l\.?\s*bean/i.test(text) && /made in india/i.test(text) && /denim|chamois|canvas|flannel[ -]?lined|shirt[ -]?jacket|shacket/i.test(text);
 
   if (pre85Makers.test(text)) {
@@ -245,13 +243,9 @@ export function scoreListing(input: ListingInput, preferences?: ScoutPreferences
     eraContradiction += 70;
     eraReasons.push("Web or QR information on the tag is a modern contradiction");
   }
-  if (hasLaterHeritageOrigin) {
+  if (originEvidence.later) {
     eraContradiction += 45;
-    eraReasons.push("Heritage-brand origin points to a later production generation");
-  }
-  if (approvedBeanIndiaReference) {
-    eraContradiction += 45;
-    eraReasons.push("Made-in-India L.L.Bean is treated as later production, not authentic pre-1985");
+    if (originEvidence.note) eraReasons.push(originEvidence.note);
   }
   const rawEraConfidence = clamp(eraConfidence - eraContradiction, 0, 100);
   // Period results need corroboration: maker + origin, date + label, etc. This keeps a

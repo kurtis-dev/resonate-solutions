@@ -6,7 +6,7 @@ import { vintageSignals } from "./vintage-signals";
 import { casualTopStyle, isQualityCasualTop } from "./casual-tops";
 import { departmentMatch, fitPriority, matchesScoutFit, pantsSizeTokens, reportedPantsFit, shirtSizeTokens, type ScoutPreferences } from "./preferences";
 
-export type LiveListing = ListingInput & { listedAt: string; endsAt?: string; catalogFirstSeenAt?: string; catalogCheckedAt?: string; catalogRulesVersion?: number };
+export type LiveListing = ListingInput & { listedAt: string; endsAt?: string; catalogFirstSeenAt?: string; catalogCheckedAt?: string; catalogRulesVersion?: number; originSearch?: string };
 export type SourceResult = {
   status: "searched" | "partial" | "unavailable" | "needs-access" | "no-feed";
   listings: LiveListing[];
