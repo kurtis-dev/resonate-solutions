@@ -16,7 +16,7 @@ const archivalMillLabels = [
 ];
 const durableFabric = /\b(?:duck(?: canvas)?|canvas|denim|chamois|sateen|moleskin|melton|twill|herringbone|wool whipcord|heavy[- ]?weight|heavy cotton|heavy flannel)\b/i;
 const constructionClues = [
-  { pattern: /\b(?:double[- ]knees?|double[- ]layer(?:ed)? (?:knees|shoulders|back)|reinforced (?:knees|elbows|seams)|leather elbow patches)\b/i, label: "reinforced wear points" },
+  { pattern: /\b(?:double[- ]knees?|double[- ]layer(?:ed)? (?:knees|shoulders|back)|reinforced (?:knees|elbows|seams)|(?:leather|suede|deerskin)[- ]+elbow[- ]+patch(?:es)?)\b/i, label: "reinforced wear points" },
   { pattern: /\b(?:bar[- ]?tacks?|flat[- ]?fell(?:ed)?|felled seams|triple[- ]stitched|riveted)\b/i, label: "reinforced stitching or rivets" },
   { pattern: /\b(?:gussets?|gusseted)\b/i, label: "gussets" },
   { pattern: /\b(?:blanket[- ]lined|flannel[- ]lined)\b/i, label: "a blanket or flannel lining" },

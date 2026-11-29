@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { FreshCatalog } from "@/components/fieldwear/listing-workbench";
 import { toListingView } from "@/lib/fieldwear/listing-view";
+import { classifyGarment } from "@/lib/fieldwear/listing-model";
 import { marketplaceName } from "@/lib/fieldwear/marketplace-directory";
+import { originOnlyListings, readSeamsCatalog } from "@/lib/seams/catalog";
 import { readDailyCatalogReport } from "@/lib/seams/daily-catalog-report";
+import { defaultMemberSettings } from "@/lib/seams/members";
 import { seamsPath } from "@/lib/seams/paths";
 import "../../fieldwear/scout.css";
 import "../storefront.css";
@@ -15,25 +18,46 @@ const statuses = {
   searched: "Checked", partial: "Partially checked", unavailable: "Unavailable", "needs-access": "Access needed", "no-feed": "Feed unavailable",
 };
 
-export default async function DailyFinds({ searchParams }: { searchParams: Promise<{ run?: string }> }) {
-  const first = (await searchParams).run === "first";
-  const report = await readDailyCatalogReport(first).catch((error: unknown) => {
+export default async function DailyFinds({ searchParams }: { searchParams: Promise<{ run?: string; view?: string; kind?: string }> }) {
+  const params = await searchParams;
+  const origin = params.view === "origin";
+  const first = params.run === "first" && !origin;
+  const kind = params.kind === "pants" || params.kind === "shirt" || params.kind === "browning" ? params.kind : "";
+  const report = origin ? undefined : await readDailyCatalogReport(first).catch((error: unknown) => {
     console.error("Seams daily report read failed", error);
     return undefined;
   });
-  const cards = report?.examples.map((item) => toListingView(item, item.catalogFirstSeenAt ?? item.listedAt, item.catalogCheckedAt ?? report.completedAt, null,
-    { department: "any", shirtSizes: [], pantsSizes: [], shirtBudget: null, pantsBudget: null, matchingOnly: false })) ?? [];
+  const originRows = origin ? await readSeamsCatalog().catch(() => undefined) : undefined;
+  const discoveries = originRows ? originOnlyListings(originRows, defaultMemberSettings) : [];
+  const relevant = discoveries.filter((item) => kind === "browning" ? /\bbrowning\b/i.test(item.title)
+    : kind ? classifyGarment(item) === kind : true);
+  const rows = origin ? relevant.slice(0, 288) : report?.examples ?? [];
+  const cards = rows.map((item) => toListingView(item, item.catalogFirstSeenAt ?? item.listedAt, item.catalogCheckedAt ?? report?.completedAt ?? item.listedAt, null,
+    { department: "any", shirtSizes: [], pantsSizes: [], shirtBudget: null, pantsBudget: null, matchingOnly: false }));
   const reportUrl = `${seamsPath}/daily-finds`;
   return (
     <main className="fieldwear-scout seams-public min-h-screen pb-12">
       <div className="scout-container">
         <nav className="seams-shelves" aria-label="Daily refresh navigation">
           <Link href={seamsPath}>Browse the full catalog</Link>
-          <Link href={reportUrl} aria-current={!first ? "page" : undefined}>Latest run</Link>
+          <Link href={reportUrl} aria-current={!first && !origin ? "page" : undefined}>Latest run</Link>
           <Link href={reportUrl + "?run=first"} aria-current={first ? "page" : undefined}>First run</Link>
+          <Link href={reportUrl + "?view=origin"} aria-current={origin ? "page" : undefined}>Origin finds</Link>
         </nav>
-        <h1 className="my-5 text-2xl font-bold">Daily refresh</h1>
-        {report === undefined ? <p>The refresh report is temporarily unavailable.</p> : report === null ? (
+        <h1 className="my-5 text-2xl font-bold">{origin ? "Origin finds" : "Daily refresh"}</h1>
+        {origin ? (
+          <>
+            <p className="mb-4 text-sm text-[var(--muted-ink)]">Current eBay items surfaced by the label, model, construction, and origin searches. The regular catalog searches did not return these items in the current comparison.</p>
+            {relevant.length > rows.length ? <p className="mb-4 text-sm">Showing {rows.length} of {relevant.length} finds. Pick a garment category to browse by type.</p> : null}
+            <nav className="seams-shelves mb-4" aria-label="Origin find categories">
+              {([["", "All finds"], ["shirt", "Shirts"], ["pants", "Pants"], ["browning", "Browning"]] as const).map(([value, label]) => (
+                <Link key={value} href={`${reportUrl}?view=origin${value ? `&kind=${value}` : ""}`} aria-current={value === kind ? "page" : undefined}>{label}</Link>
+              ))}
+            </nav>
+            {originRows === undefined ? <p>The origin comparison is temporarily unavailable.</p>
+              : <FreshCatalog items={cards} key={kind} personalActions={false} toolbarNavigation={<></>} compactFilters emptyMessage="No available listings match this origin search." />}
+          </>
+        ) : report === undefined ? <p>The refresh report is temporarily unavailable.</p> : report === null ? (
           <p>The first scheduled run is pending. The catalog refreshes daily during the 6 a.m. Central hour in standard time and the 7 a.m. hour in daylight time.</p>
         ) : (
           <>
@@ -51,7 +75,7 @@ export default async function DailyFinds({ searchParams }: { searchParams: Promi
             {cards.length ? <FreshCatalog items={cards} personalActions={false} womenswear toolbarNavigation={<></>} /> : <p>No available listings from this run are in the catalog.</p>}
           </>
         )}
-        <p className="mt-5 text-sm text-[var(--muted-ink)]">Shopify Global Catalog results update on demand in the full catalog.</p>
+        {!origin ? <p className="mt-5 text-sm text-[var(--muted-ink)]">Shopify Global Catalog results update on demand in the full catalog.</p> : null}
       </div>
     </main>
   );

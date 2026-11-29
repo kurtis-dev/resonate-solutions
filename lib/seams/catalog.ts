@@ -18,7 +18,7 @@ export const interestLabels = {
 const sourceKey = (listing: LiveListing) => `${listing.source}:${listing.externalId}`;
 export { sourceKey as seamsListingKey };
 const maxUnverifiedAge = 36 * 60 * 60 * 1000;
-const catalogRulesVersion = 8;
+const catalogRulesVersion = 9;
 const observationKey = (item: LiveListing) => item.source === "ebay"
   ? item.seller === "Goodwill on eBay" ? "ebay-goodwill" : "ebay-brands"
   : item.source;
@@ -192,6 +192,11 @@ export function goodwillShelf(items: LiveListing[], workPantsOnly: boolean) {
     seen.add(key);
     return unique;
   });
+}
+
+export function originOnlyListings(catalog: CatalogRow[], settings: MemberSettings) {
+  const ordinaryKeys = new Set(catalog.flatMap(({ listings }) => listings.filter((item) => !item.originSearch).map(sourceKey)));
+  return matchSeamsCatalog(catalog, settings).filter((item) => item.source === "ebay" && item.originSearch && !ordinaryKeys.has(sourceKey(item)));
 }
 
 export function previewSeamsCatalog(items: LiveListing[], includeHighlights: boolean, tourKeys?: ReadonlySet<string>) {

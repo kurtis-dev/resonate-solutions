@@ -900,6 +900,27 @@
       ]
     },
     {
+      "id": "browning",
+      "label": "Browning / Super Naturals",
+      "aliases": ["Browning"],
+      "searches": [
+        { "q": "Browning shirt (leather,suede,deerskin) (elbow,elbows,forearm)", "department": "men", "category": "clothing" },
+        { "q": "Browning (\"super naturals\",\"super natural\") \"Hong Kong\" shirt", "department": "men", "category": "clothing" },
+        { "q": "Browning (\"super naturals\",upland) (cotton,canvas,denim) shirt", "department": "men", "category": "clothing" }
+      ],
+      "evidence": [
+        {
+          "line": "super naturals|super natural",
+          "origins": ["Hong Kong"],
+          "years": "date open",
+          "basis": "context",
+          "note": "Photographed Hong Kong Super Naturals examples include an XXL with a 100% cotton tag and seller-described suede panels over both elbows and forearms. Exact dates and trim fiber remain open. Shoulder quilting and the Buck Suede product label alone do not establish leather elbows.",
+          "sources": ["https://www.mercari.com/us/item/m87772369781/", "https://www.ebay.com/itm/227538925939"]
+        }
+      ],
+      "later": []
+    },
+    {
       "id": "flora-kung",
       "label": "Flora Kung",
       "aliases": [
