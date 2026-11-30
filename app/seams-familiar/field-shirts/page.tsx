@@ -38,6 +38,7 @@ export default async function FieldShirts() {
       <div className="scout-container">
         <nav className="seams-shelves flex-wrap" aria-label="Shop collections">
           <Link href={seamsPath}>Catalog</Link>
+          <Link href={seamsPath + "/searches"}>Garment searches</Link>
           <Link href={seamsPath + "/daily-finds?view=origin"}>Origin finds</Link>
           <Link href={seamsPath + "/field-shirts"} aria-current="page">Field shirts</Link>
         </nav>

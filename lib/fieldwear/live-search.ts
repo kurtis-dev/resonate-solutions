@@ -1,5 +1,5 @@
 import { classifyGarment, scoreListing } from "./listing-model";
-import { departmentMatch, fitPriority, matchesScoutFit, pantsSizeTokens, shirtSizeTokens, type CatalogProfile, type ScoutPreferences } from "./preferences";
+import { departmentMatch, fitPriority, matchesScoutFit, pantsSizeTokens, shirtSizeTokens, sizeMatch, type CatalogProfile, type ScoutPreferences } from "./preferences";
 import { scoutDatabase } from "./owner-access";
 import { isSturdyShopGarment, searchEtsy, searchVintageShop, shopSize, type LiveListing, type SourceResult } from "./inventory-sources";
 import { isVintageShop, vintageShops } from "./marketplace-directory";
@@ -9,6 +9,7 @@ import { isQualityCasualTop } from "./casual-tops";
 import { hasModernTourProductionClaim, isPeriodTourShirt } from "@/lib/seams/tour-shirts";
 import { originSearchLanes } from "./garment-origins";
 import { browningReference, sleeveBudgetCents, sleeveSearchQueries } from "./sleeve-search";
+import { garmentSearchMatch, garmentSizeQueries, garmentSearches } from "./garment-searches";
 
 const day = 86_400_000;
 const ebay = "https://api.ebay.com";
@@ -164,6 +165,76 @@ const seamsBrandQueries = [
 ];
 
 const catalogBrandAliases = ["Big Mac", "Big Yank", "Five Brother", "Fieldmaster", "King Louie", "OshKosh", "Woolrich", "Pendleton", "L.L.Bean", "AmeriCo", "Ralph Lauren", "Eddie Bauer", "Laura Ashley", "Orvis", "Filson", "Carhartt", "Wrangler", "Levi’s", "Lee", "Dickies", "Round House", "Big Smith", "Key Imperial", "Red Kap", "Columbia", "Talbots", "Evan Picone", "London Fog", "Jantzen", "Lands’ End", "Maverick"];
+
+export async function searchSeamsGarment(id: string, fit: ScoutPreferences) {
+  const lane = garmentSearches.find((entry) => entry.id === id);
+  const client = process.env.EBAY_CLIENT_ID;
+  const secret = process.env.EBAY_CLIENT_SECRET;
+  if (!lane || !client || !secret) return { runs: 0, totalRuns: 0, listings: [] as LiveListing[] };
+  const token = await ebayToken(client, secret);
+  const now = Date.now();
+  const headers = { Authorization: `Bearer ${token}`, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US" };
+  const sizes = lane.kind === "pants" ? fit.pantsSizes : fit.shirtSizes;
+  const queries = garmentSizeQueries(lane, sizes);
+  const cap = lane.kind === "pants" ? fit.pantsBudget : fit.shirtBudget;
+  const filter = ["conditions:{USED}", "deliveryCountry:US", "buyingOptions:{FIXED_PRICE}", "searchInDescription:true",
+    ...(cap != null ? [`price:[0..${cap}]`, "priceCurrency:USD"] : [])].join(",");
+  const results = await Promise.allSettled(queries.map(async (q) => {
+    const params = new URLSearchParams({ q, category_ids: lane.category, filter, limit: "80" });
+    const response = await fetch(`${ebay}/buy/browse/v1/item_summary/search?${params}`,
+      { headers, cache: "no-store", signal: AbortSignal.timeout(6500) });
+    if (!response.ok) throw new Error(`eBay category status ${response.status}`);
+    return ((await response.json()) as { itemSummaries?: EbayItem[] }).itemSummaries ?? [];
+  }));
+  const candidates = new Map<string, LiveListing>();
+  for (const result of results) {
+    if (result.status !== "fulfilled") continue;
+    for (const candidate of result.value) {
+      const item = mapItem(candidate, now);
+      if (item && !candidates.has(item.externalId)) candidates.set(item.externalId, item);
+    }
+  }
+  const inspections = Array.from(candidates.values()).filter((item) => lane.garmentPattern.test(item.title))
+    .map((item) => ({ item, fit: sizeMatch({ ...item, garmentKind: lane.kind }, fit), match: garmentSearchMatch(lane, item, fit) }))
+    .sort((a, b) => Number(b.fit) - Number(a.fit) || (b.match?.rank ?? 0) - (a.match?.rank ?? 0));
+  const knownFit = inspections.filter((entry) => entry.fit).slice(0, 19);
+  const unknownFit = inspections.filter(({ item, fit: known }) => !known && !item.size).slice(0, 6);
+  await Promise.allSettled([...knownFit, ...unknownFit].map(async ({ item }) => {
+    const params = new URLSearchParams({ legacy_item_id: item.externalId });
+    const response = await fetch(`${ebay}/buy/browse/v1/item/get_item_by_legacy_id?${params}`,
+      { headers, cache: "no-store", signal: AbortSignal.timeout(4000) });
+    if (response.status === 404 || response.status === 410) candidates.delete(item.externalId);
+    if (!response.ok) return;
+    const detail = await response.json() as EbayItem;
+    const availability = detail.estimatedAvailabilities?.map(({ estimatedAvailabilityStatus }) => estimatedAvailabilityStatus);
+    if ((detail.itemEndDate && Date.parse(detail.itemEndDate) <= now)
+      || availability?.length && availability.every((status) => status === "OUT_OF_STOCK")) {
+      candidates.delete(item.externalId);
+      return;
+    }
+    const richer = mapItem(detail, now);
+    const aspect = (pattern: RegExp) => detail.localizedAspects?.find(({ name }) => pattern.test(name ?? ""))?.value?.trim();
+    const tagged = aspect(/^size$/i);
+    const waist = aspect(/^waist size$/i)?.match(/^\d{2}(?=\D|$)/)?.[0];
+    const inseam = aspect(/^inseam$/i)?.match(/^\d{2}(?=\D|$)/)?.[0];
+    const tall = shirtSizeTokens(item.title).includes("XLT") && tagged && shirtSizeTokens(tagged).includes("XL");
+    const description = [richer?.description, detail.conditionDescription, aspect(/^material$/i),
+      detail.description?.slice(0, 5000)].filter(Boolean).join("\n").replace(/<[^>]*>/g, " ").slice(0, 2600);
+    const dimensions = lane.kind === "pants" ? shopSize(item.title, description, waist && inseam ? `${waist}x${inseam}` : "", "pants") : undefined;
+    candidates.set(item.externalId, { ...item, ...richer, description: description || item.description,
+      size: dimensions?.size ?? (lane.kind === "shirt" ? (tall ? "XLT" : tagged) : undefined) ?? richer?.size ?? item.size,
+      sizeBasis: dimensions?.sizeBasis ?? (lane.kind === "shirt" && tagged ? "seller-fit" : item.sizeBasis),
+      shippingCents: richer?.shippingCents ?? item.shippingCents });
+  }));
+  const listings = Array.from(candidates.values()).flatMap((item) => {
+    const match = garmentSearchMatch(lane, item, fit);
+    return match ? [match] : [];
+  }).sort((a, b) => Number(a.later) - Number(b.later) || b.rank - a.rank || a.price - b.price)
+    .slice(0, 120).map(({ item }) => item);
+  const runs = results.filter((result) => result.status === "fulfilled").length;
+  console.info("Seams garment search", JSON.stringify({ category: id, runs, attempted: queries.length, matches: listings.length }));
+  return { runs, totalRuns: queries.length, listings };
+}
 
 export async function searchSeamsSleeveShirts() {
   const client = process.env.EBAY_CLIENT_ID;

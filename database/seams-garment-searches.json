@@ -1,0 +1,119 @@
+[
+  {
+    "id": "chamois",
+    "label": "Heavy chamois & flannel",
+    "kind": "shirt",
+    "category": "1059",
+    "queries": [
+      "chamois cotton shirt",
+      "brushed cotton button front shirt",
+      "(heavyweight,heavy) cotton flannel shirt"
+    ],
+    "evidence": "heavy cotton|chamois|heavyweight|brush(?:ed)? cotton|100% cotton|thick flannel",
+    "garment": "chamois|flannel"
+  },
+  {
+    "id": "chambray",
+    "label": "Chambray & uniform shirts",
+    "kind": "shirt",
+    "category": "1059",
+    "queries": [
+      "chambray two pocket work shirt",
+      "blue two pocket work shirt cotton",
+      "(chambray,denim) uniform button shirt"
+    ],
+    "evidence": "chambray|two[- ]pockets?|double[- ]pockets?|uniform|work shirt",
+    "garment": "chambray|work shirt|uniform"
+  },
+  {
+    "id": "lined",
+    "label": "Lined shirt-jackets",
+    "kind": "shirt",
+    "category": "1059",
+    "queries": [
+      "denim flannel lined shirt",
+      "plaid lined snap front overshirt",
+      "(blanket,flannel,quilted) lined shirt jacket"
+    ],
+    "evidence": "lined|lining",
+    "garment": "shirt jacket|shacket|overshirt|lined shirt|shirt"
+  },
+  {
+    "id": "wool",
+    "label": "Wool outdoor shirts",
+    "kind": "shirt",
+    "category": "1059",
+    "queries": [
+      "virgin wool plaid button shirt",
+      "wool snap overshirt",
+      "(Pendleton,Woolrich,Eddie Bauer) wool (field,board,shirt)"
+    ],
+    "evidence": "wool",
+    "garment": "shirt|overshirt|shacket"
+  },
+  {
+    "id": "tees",
+    "label": "Plain pocket, crew & V-neck tees",
+    "kind": "shirt",
+    "category": "15687",
+    "queries": [
+      "plain cotton pocket tee",
+      "blank cotton crew neck t shirt",
+      "plain cotton v neck t shirt"
+    ],
+    "evidence": "pocket|crew[- ]?neck|v[- ]?neck|solid|plain|blank",
+    "garment": "tee|t[- ]?shirt"
+  },
+  {
+    "id": "carpenter",
+    "label": "Carpenter & double-knee pants",
+    "kind": "pants",
+    "category": "1059",
+    "queries": [
+      "hammer loop duck pants",
+      "canvas dungarees double knee",
+      "(B01,B136,carpenter) (duck,denim,canvas)"
+    ],
+    "evidence": "double[- ]?knee|carpenter|hammer loop|b01|b136",
+    "garment": "pants|jeans|dungarees|trousers"
+  },
+  {
+    "id": "fatigues",
+    "label": "Fatigues & field pants",
+    "kind": "pants",
+    "category": "57989",
+    "queries": [
+      "olive sateen utility trousers",
+      "(OG-107,OG107) (pants,trousers)",
+      "(fatigue,field,utility) (sateen,ripstop,canvas) pants"
+    ],
+    "evidence": "fatigue|og[- ]?107|sateen|field pants|utility trousers",
+    "garment": "pants|trousers|fatigues"
+  },
+  {
+    "id": "denim",
+    "label": "Straight work denim",
+    "kind": "pants",
+    "category": "11483",
+    "queries": [
+      "Wrangler 13MWZ cowboy cut jeans",
+      "Levis 505 straight denim jeans",
+      "straight leg seven belt loops work jeans"
+    ],
+    "evidence": "13mwz|\\b505\\b|straight|cowboy cut|seven belt loops",
+    "garment": "jeans|denim"
+  },
+  {
+    "id": "painter",
+    "label": "Painter & shop trousers",
+    "kind": "pants",
+    "category": "57989",
+    "queries": [
+      "white cotton drill painter pants",
+      "cotton twill pleated work trousers",
+      "(painter,shop,uniform) (cotton,twill,canvas) trousers"
+    ],
+    "evidence": "painter|cotton drill|shop trousers|uniform|pleated|work trousers|work pants",
+    "garment": "pants|trousers|chinos"
+  }
+]

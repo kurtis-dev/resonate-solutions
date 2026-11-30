@@ -235,6 +235,7 @@ export default async function SeamsFamiliar({ searchParams }: { searchParams: Pr
               <div className="flex flex-wrap items-center justify-between gap-x-4">
                 <h2 id="catalog-title" className="seams-catalog-title">{member?.settings ? "Your fresh finds" : "Vintage clothing"}</h2>
                 <nav className="seams-decades" aria-label="Shop collections">
+                  <Link href={seamsPath + "/searches"}>Garment searches</Link>
                   <Link href={seamsPath + "/tour-tees"}>Tour Tees</Link>
                   <Link href={seamsPath + "/as-seen-on"}>As Seen On</Link>
                 </nav>

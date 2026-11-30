@@ -34,7 +34,9 @@ The eBay query groups use garment, brand, label, model, and material terms. Scan
 3. Compare the ordinary search results with the additional origin-query finds. Under **Seams eBay origin searches** in deployment logs, additions are deduplicated against regular eBay lanes per department before the storefront’s rules. [Origin finds](https://www.resonate.solutions/seams-familiar/daily-finds?view=origin) applies the public catalog rules and removes IDs also found in regular feeds in either department.
 4. Keep a copy in Obsidian under **05 Website / Fieldwear Scout**, alongside **Garment origin and era index** and **Vintage workwear search research**. Keep personal sizes, account information, keys, and private notes in the vault.
 
-## Proposed shirt and pants search paths
+## Shirt and pants search paths
+
+[Garment searches](https://www.resonate.solutions/seams-familiar/searches) runs the [category query database](../database/seams-garment-searches.json) alongside the dedicated Browning-inspired field-shirt search. Each category runs broad garment searches and fit-specific variations, then checks marketplace fit, construction, quoted shipping and saved budget. TXL / XLT / XL Tall is searched and ranked ahead of the alternate shirt sizes. Pants use saved waist and inseam where a member is signed in, and show the fallback fit explicitly on the public page.
 
 Avoid relying on the word vintage, brand and country alone, a strict tag-size keyword, one catch-all search, and an item-only price cap. Each of those loses useful candidates or obscures the real delivered cost.
 
