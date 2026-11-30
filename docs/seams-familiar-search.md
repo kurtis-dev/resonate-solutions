@@ -23,11 +23,14 @@ The eBay query groups use garment, brand, label, model, and material terms. Scan
 
 - The code recognizes manufacture wording and the seller’s structured manufacture origin. Seller location, brand addresses, and country of fabric production do not establish where the garment was assembled. Use exact historical territory wording when it helps.
 - A known origin and matching garment line raise the item’s priority. A documented later model or explicit modern evidence goes lower and cannot move onto an early decade shelf based on a contradictory sales title. Well-made older-looking garments with an open date remain eligible in All decades.
+- For an ’80s or ’90s shelf, require seller wording or a manufacture year pointing to one decade. Earlier-era evidence such as a WWII title or a 1940s label, a range spanning both decades, or contradictory date wording sends the item to All decades for review. A style reference alone does not date the garment.
 - Keep fit, shell material, construction, measurements, condition, and total delivered cost separate. A sturdy blend can be worthwhile. Tag size and measurements both matter. Keep marketplace photos and exact listing URLs.
 - A search query proves what we asked eBay to find. Check the actual label or seller item specifics before attributing an origin. An original garment with corroborating evidence and a later lookalike may share the same country.
 - Wearable older styles with poor seller descriptions are a priority. For example, pair a broad Woolrich chamois query with U.S. chamois, China wool sweaters, Hong Kong wool crewnecks, and Taiwan cotton shaker knits. A 1981 Woolrich letter records orders from mainland China and Hong Kong, so mainland China is a valid discovery term for the company’s sweaters.
 
 ## Review an update
+
+For As Seen On, start with an episode and a wardrobe artifact documented by the studio, costume designer, museum, or an auction house with credited provenance. Use label and style codes when available, then compare pattern, colorway, closures, pockets, cut and fabric in the actual listing photos. Publish a buy link for a current exact item URL only after verifying provenance for the screen-worn piece, or verifying the same commercial model and colorway and labeling it as such. Keep archived and sold originals as references and omit similarity results from this shelf.
 
 1. Use a museum garment, period catalog, company record, trade filing, or dated label photo. Record the garment type, model, exact label wording when available, origin, date or range, and evidence scope. Keep an overlap or later counterexample beside strong period clues.
 2. Put new runnable queries into the database. Check the eBay operator syntax and the U.S. department or category scope. Run current tests without “vintage.” Verify with real results with photos, exact listing links, and seller wording in the live catalog.

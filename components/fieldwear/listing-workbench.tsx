@@ -413,6 +413,12 @@ function shuffleCatalogFrames(items: ListingView[]) {
 const collections = [["all", "All finds"], ["90s", "90s"], ["canvas", "Canvas & duck"], ["lined", "Lined layers"]] as const;
 type Collection = (typeof collections)[number][0];
 const priceForSort = (item: ListingView) => item.priceCents == null ? null : item.priceCents + (item.shippingCents ?? 0);
+const catalogPrice = (item: ListingView, includesShipping: boolean) => {
+  if (item.priceCents == null || item.priceKind === "bid") return null;
+  if (!includesShipping) return item.priceCents;
+  return item.shippingCents == null ? null : item.priceCents + item.shippingCents;
+};
+const sizeDisplay = (size: string) => size.replace(/^(?:TXL|XLT)$/, "XL Tall").replace(/(\d)x(\d)/i, "$1 × $2");
 const garmentOptions = {
   shirt: [["tee", "T-shirts"], ["crew-tee", "Crew-neck tees"], ["v-tee", "V-neck tees"],
     ["ringer-tee", "Ringer tees"], ["pocket-tee", "Pocket tees"], ["sweatshirt", "Sweatshirts"],
@@ -480,12 +486,14 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   const [previousKind, setPreviousKind] = useState(kind);
   const filterDialog = useRef<HTMLDialogElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
+  const restoreFilters = useRef<(() => void) | null>(null);
+  const refinedFilters = compactFilters && !personalActions;
   const filterTitleId = useId();
   const pickupPanelRef = useRef<HTMLDivElement>(null);
   const openPickup = () => {
     const panel = pickupPanelRef.current?.querySelector("details");
     if (!panel) return;
-    filterDialog.current?.close();
+    filterDialog.current?.close("apply");
     panel.open = true;
     panel.querySelector("summary")?.focus();
   };
@@ -494,20 +502,23 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   const [collection, setCollection] = useState<Collection>("all");
   const [min, setMin] = useState("");
   const [max, setMax] = useState("");
+  const [includesShipping, setIncludesShipping] = useState(true);
   const [garmentType, setGarmentType] = useState("");
   const [era, setEra] = useState("");
   const [fabric, setFabric] = useState("");
-  const [selectedSize, setTagSize] = useState("");
+  const [selectedSizes, setTagSizes] = useState<string[]>([]);
+  const [allSizesVisible, setAllSizesVisible] = useState(false);
   const [colors, setColors] = useState<ColorFamily[]>([]);
   const [page, setPage] = useState(1);
   if (kind !== previousKind) {
     setPreviousKind(kind);
     setGarmentType("");
-    setTagSize("");
+    setTagSizes([]);
+    setAllSizesVisible(false);
     setPage(1);
   }
   const resultsRef = useRef<HTMLDivElement>(null);
-  const invalidRange = min !== "" && max !== "" && Number(min) > Number(max);
+  const invalidRange = Number(min) < 0 || Number(max) < 0 || (min !== "" && max !== "" && Number(min) > Number(max));
   const marketplaces = Array.from(new Set(items.map((item) => item.source))).sort((a, b) => marketplaceName(a).localeCompare(marketplaceName(b)));
   const catalogMerchants = Array.from(new Set(items.flatMap((item) => item.source === "shopifycatalog" && item.sellerName ? [item.sellerName] : []))).sort();
   const categoryItems = useMemo(() => kind === "all" ? items : items.filter((item) => item.garmentKind === kind), [items, kind]);
@@ -515,8 +526,8 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   const listingSizes = useMemo(() => new Map(categoryItems.map((item) => [item, catalogSizeTokens(item)])), [categoryItems]);
   const tagSizes = useMemo(() => Array.from(new Set(styledItems.flatMap((item) => listingSizes.get(item) ?? [])))
     .sort((a, b) => listingSizeOrder(a) - listingSizeOrder(b) || a.localeCompare(b, undefined, { numeric: true })), [styledItems, listingSizes]);
-  const tagSize = shopifyUrl || tagSizes.includes(selectedSize) ? selectedSize : "";
-  const availableSizes = tagSize && !tagSizes.includes(tagSize) ? [...tagSizes, tagSize] : tagSizes;
+  const sizeFilters = useMemo(() => selectedSizes.filter((size) => shopifyUrl || tagSizes.includes(size)), [selectedSizes, shopifyUrl, tagSizes]);
+  const availableSizes = Array.from(new Set([...tagSizes, ...sizeFilters]));
   const hasVintageShops = marketplaces.some(isVintageShop);
   const { results, colorCounts } = useMemo(() => {
     const shownUrls = new Set<string>();
@@ -524,9 +535,9 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
       if (collection === "canvas" && !item.vintage.canvas) return false;
       if (collection === "lined" && !matchesFreshType(item, "lined")) return false;
       if (collection === "90s" && item.vintage.decade !== collection) return false;
-      if ((marketplace.startsWith("shopifycatalog:") ? item.source !== "shopifycatalog" || item.sellerName !== marketplace.slice(15) : !matchesMarketplace(item.source, marketplace)) || (tagSize && !listingSizes.get(item)?.includes(tagSize)) || invalidRange || !matchesFreshEvidence(item, era, fabric)) return false;
-      const cents = priceForSort(item);
-      if ((min !== "" || max !== "") && (cents == null || (min !== "" && cents < Number(min) * 100) || (max !== "" && cents > Number(max) * 100))) return false;
+      if ((marketplace.startsWith("shopifycatalog:") ? item.source !== "shopifycatalog" || item.sellerName !== marketplace.slice(15) : !matchesMarketplace(item.source, marketplace)) || (sizeFilters.length && !listingSizes.get(item)?.some((size) => sizeFilters.includes(size))) || invalidRange || !matchesFreshEvidence(item, era, fabric)) return false;
+      const cents = refinedFilters ? catalogPrice(item, includesShipping) : priceForSort(item);
+      if ((min !== "" || max !== "") && (cents == null || (min !== "" && cents < Math.round(Number(min) * 100)) || (max !== "" && cents > Math.round(Number(max) * 100)))) return false;
       const url = URL.canParse(item.url) ? new URL(item.url) : null;
       const key = url ? url.hostname.replace(/^www\./, "") + url.pathname.replace(/\/$/, "") : item.url;
       if (shownUrls.has(key)) return false;
@@ -540,21 +551,21 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
     const filtered = colors.length ? base.filter((item) => item.colors.some((color) => colors.includes(color))) : base;
     if (order === "oldest-garment") filtered.sort((a, b) => b.vintage.period - a.vintage.period);
     if (order === "low" || order === "high") filtered.sort((a, b) => {
-      const left = priceForSort(a);
-      const right = priceForSort(b);
+      const left = refinedFilters ? catalogPrice(a, includesShipping) : priceForSort(a);
+      const right = refinedFilters ? catalogPrice(b, includesShipping) : priceForSort(b);
       if (left == null) return right == null ? 0 : 1;
       if (right == null) return -1;
       return order === "high" ? right - left : left - right;
     });
     return { results: filtered, colorCounts: counts };
-  }, [styledItems, listingSizes, marketplace, collection, era, fabric, tagSize, colors, invalidRange, min, max, order]);
+  }, [styledItems, listingSizes, marketplace, collection, era, fabric, sizeFilters, colors, invalidRange, min, max, order, refinedFilters, includesShipping]);
   const lastPage = Math.max(1, Math.ceil(results.length / freshPageSize));
   const currentPage = Math.min(page, lastPage);
   const from = (currentPage - 1) * freshPageSize;
   const visible = results.slice(from, from + freshPageSize);
   const frames = personalActions ? null : shuffleCatalogFrames(visible);
   const control = "mt-1 min-h-11 w-full rounded-[4px] border border-[var(--line)] bg-white px-3 text-base font-normal text-[var(--ink)]";
-  const hasFilters = Boolean((compactFilters && ((!toolbarNavigation && kind !== (fixedKind ?? "all")) || order !== "relevance")) || collection !== "all" || marketplace || garmentType || era || fabric || tagSize || colors.length || min || max);
+  const hasFilters = Boolean((compactFilters && ((!toolbarNavigation && kind !== (fixedKind ?? "all")) || order !== "relevance")) || collection !== "all" || marketplace || garmentType || era || fabric || sizeFilters.length || colors.length || min || max || !includesShipping);
   const clearFilters = () => {
     if (compactFilters) {
       if (!toolbarNavigation) setKind(fixedKind ?? "all");
@@ -565,10 +576,38 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
     setMarketplace("");
     setEra("");
     setFabric("");
-    setTagSize("");
+    setTagSizes([]);
     setColors([]);
     setMin("");
     setMax("");
+    setIncludesShipping(true);
+    setPage(1);
+  };
+  const openFilters = () => {
+    const dialog = filterDialog.current;
+    if (!dialog) return;
+    if (refinedFilters) {
+      restoreFilters.current = () => {
+        setKind(kind);
+        setCollection(collection);
+        setGarmentType(garmentType);
+        setMarketplace(marketplace);
+        setOrder(order);
+        setEra(era);
+        setFabric(fabric);
+        setTagSizes(selectedSizes);
+        setColors(colors);
+        setMin(min);
+        setMax(max);
+        setIncludesShipping(includesShipping);
+        setPage(page);
+      };
+    }
+    dialog.returnValue = "";
+    dialog.showModal();
+  };
+  const toggleSize = (size: string) => {
+    setTagSizes((sizes) => sizes.includes(size) ? sizes.filter((value) => value !== size) : [...sizes, size]);
     setPage(1);
   };
   const go = (nextPage: number) => {
@@ -603,8 +642,8 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   const sortChoices = [
     ["relevance", "Best match", ""],
     ["oldest-garment", "Older garment clues", "Older first"],
-    ["low", "Price + shipping, low to high", "Price: low to high"],
-    ["high", "Price + shipping, high to low", "Price: high to low"],
+    ["low", `${includesShipping ? "Price + shipping" : "Item price"}, low to high`, "Price: low to high"],
+    ["high", `${includesShipping ? "Price + shipping" : "Item price"}, high to low`, "Price: high to low"],
   ] as const;
   const sortOptions = sortChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>);
   const priceLabel = (value: string) => money(Math.round(Number(value) * 100)).replace(/\.00$/, "");
@@ -616,11 +655,33 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
     { id: "marketplace", label: marketplace && marketLabel, clear: () => setMarketplace("") },
     { id: "era", label: eraOptions.find(([value]) => value === era)?.[1], clear: () => setEra("") },
     { id: "fabric", label: fabricOptions.find(([value]) => value === fabric)?.[1], clear: () => setFabric("") },
-    { id: "size", label: tagSize && `Size ${tagSize}`, clear: () => setTagSize("") },
-    { id: "price", label: (min || max) && (invalidRange ? "Price range needs review" : budget), clear: () => { setMin(""); setMax(""); } },
+    ...sizeFilters.map((size) => ({ id: `size-${size}`, label: `Size ${sizeDisplay(size)}`, clear: () => toggleSize(size) })),
+    { id: "price", label: (min || max) && (invalidRange ? "Price range needs review" : `${budget}${refinedFilters ? includesShipping ? " with shipping" : " item price" : ""}`), clear: () => { setMin(""); setMax(""); } },
     ...colors.map((color) => ({ id: `color-${color}`, label: color, clear: () => toggleColor(color) })),
     { id: "sort", label: sortChoices.find(([value]) => value === order)?.[2], clear: () => setOrder("relevance") },
   ].filter(({ label }) => Boolean(label));
+  const rangeInputs = <div className="col-span-full grid grid-cols-2 gap-3">
+    <label className="min-w-0 text-xs font-medium">{refinedFilters ? "Minimum ($)" : "Min price + shipping ($)"}
+      <input type="number" min="0" step="0.01" inputMode="decimal" value={min} placeholder={refinedFilters ? "No minimum" : undefined} aria-invalid={invalidRange || undefined}
+        onChange={(event) => { setMin(event.target.value); setPage(1); }} className={control} />
+    </label>
+    <label className="min-w-0 text-xs font-medium">{refinedFilters ? "Maximum ($)" : "Max price + shipping ($)"}
+      <input type="number" min="0" step="0.01" inputMode="decimal" value={max} placeholder={refinedFilters ? "No maximum" : undefined} aria-invalid={invalidRange || undefined}
+        onChange={(event) => { setMax(event.target.value); setPage(1); }} className={control} />
+    </label>
+    {invalidRange ? <p className="col-span-full text-sm" role="alert">Enter a range from $0 with the minimum at or below the maximum.</p> : null}
+  </div>;
+  const dimensionSize = /\dx\d/i;
+  const sizeGroups = kind === "pants" ? [
+    { label: "Waist × inseam", sizes: availableSizes.filter((size) => dimensionSize.test(size)) },
+    { label: "Other listed sizes", sizes: availableSizes.filter((size) => !dimensionSize.test(size)) },
+  ].filter(({ sizes }) => sizes.length) : kind === "all" ? [
+    { label: "Letter sizes", sizes: availableSizes.filter((size) => /^[a-z]/i.test(size)) },
+    { label: "Waist × inseam", sizes: availableSizes.filter((size) => dimensionSize.test(size)) },
+    { label: "Numeric sizes", sizes: availableSizes.filter((size) => !/^[a-z]|\dx\d/i.test(size)) },
+  ].filter(({ sizes }) => sizes.length) : [{ label: "", sizes: availableSizes }];
+  const sizePreviewLimit = kind === "all" ? 5 : 15;
+  const filterCount = activeRefinements.filter(({ id }) => id !== "sort").length;
   return (
     <div>
       {pickupPanel ? <div ref={pickupPanelRef} className={`scout-pickup-panel ${toolbarNavigation ? "scout-pickup-on-demand" : ""}`}>{pickupPanel}</div> : null}
@@ -641,8 +702,8 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
           ))}
         </div> : null}
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          <button ref={filterButton} type="button" className="scout-toolbar-button" aria-haspopup="dialog" onClick={() => filterDialog.current?.showModal()}>
-            <SlidersHorizontal size={16} aria-hidden="true" />Filters{!toolbarNavigation && hasFilters ? " •" : ""}
+          <button ref={filterButton} type="button" className={`scout-toolbar-button ${refinedFilters ? "scout-filter-trigger" : ""}`} aria-haspopup="dialog" onClick={openFilters}>
+            <SlidersHorizontal size={16} aria-hidden="true" />Filters{refinedFilters && filterCount ? <span className="scout-filter-count">{filterCount}</span> : !refinedFilters && !toolbarNavigation && hasFilters ? " •" : ""}
           </button>
           <label className={`scout-sort ${compactFilters ? "scout-desktop-control" : ""}`}>
             <span>Sort</span>
@@ -653,17 +714,55 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
           </label>
         </div>
       </div>
-      <dialog ref={filterDialog} className="scout-dialog scout-filter-dialog" aria-labelledby={filterTitleId}>
+      <dialog ref={filterDialog} className={`scout-dialog scout-filter-dialog ${refinedFilters ? "scout-refined-filters" : ""}`} aria-labelledby={filterTitleId} onClose={(event) => {
+        if (event.currentTarget.returnValue !== "apply") restoreFilters.current?.();
+        restoreFilters.current = null;
+      }}>
         <div className="scout-dialog-header">
           <h2 id={filterTitleId} className="text-base font-semibold">Filters</h2>
           <form method="dialog"><button className="scout-icon" aria-label="Close filters"><X size={19} /></button></form>
         </div>
-        {compactFilters && (filterNavigation || pickupPanel) ? (
+        {!refinedFilters && compactFilters && (filterNavigation || pickupPanel) ? (
           <div className={`border-b border-[var(--line)] px-4 pb-2 pt-3 ${toolbarNavigation ? "" : "sm:hidden"}`}>
             {filterNavigation}
             {pickupPanel ? <button type="button" className="scout-toolbar-button text-[var(--accent)]" onClick={openPickup}>Local pickup</button> : null}
           </div>
         ) : null}
+        {refinedFilters ? <>
+          <fieldset className="scout-filter-section">
+            <legend>{sizeLabel}</legend>
+            {availableSizes.length ? sizeGroups.map(({ label, sizes }) => <div key={label} role={label ? "group" : undefined} aria-label={label || undefined} className="scout-size-group">
+              {label ? <p>{label}</p> : null}
+              <div className="scout-size-options">
+                {sizes.filter((size, index) => allSizesVisible || index < sizePreviewLimit || sizeFilters.includes(size)).map((size) => <button key={size} type="button" aria-pressed={sizeFilters.includes(size)}
+                  onClick={() => toggleSize(size)}>{sizeDisplay(size)}</button>)}
+              </div>
+            </div>) : <p className="scout-filter-note">No sizes listed for these pieces.</p>}
+            {sizeGroups.some(({ sizes }) => sizes.length > sizePreviewLimit) ? <button type="button" className="scout-more-sizes"
+              aria-expanded={allSizesVisible} onClick={() => setAllSizesVisible(!allSizesVisible)}>{allSizesVisible ? "Show fewer sizes" : "Show all sizes"}</button> : null}
+          </fieldset>
+          <fieldset className="scout-filter-section">
+            <legend>Price</legend>
+            <div className="scout-price-basis">
+              <label><input type="radio" name={filterTitleId + "-price"} checked={includesShipping}
+                onChange={() => { setIncludesShipping(true); setPage(1); }} /> Item + shipping</label>
+              <label><input type="radio" name={filterTitleId + "-price"} checked={!includesShipping}
+                onChange={() => { setIncludesShipping(false); setPage(1); }} /> Item only</label>
+            </div>
+            <div className="scout-budget-options" role="group" aria-label="Quick budgets">
+              {["25", "50", "75", "100"].map((amount) => <button key={amount} type="button" aria-label={`Up to $${amount}`}
+                aria-pressed={!min && max === amount} onClick={() => {
+                  setMax(!min && max === amount ? "" : amount);
+                  setMin("");
+                  setPage(1);
+                }}>Up to {priceLabel(amount)}</button>)}
+            </div>
+            {rangeInputs}
+            <p className="scout-filter-note">{includesShipping ? "Budget results require a shipping quote." : "Shipping is extra where applicable."} Auction bids are excluded from budgets.</p>
+          </fieldset>
+        </> : null}
+        <details className={refinedFilters ? "scout-more-filters" : "scout-unwrapped-filters"} open={refinedFilters ? undefined : true}>
+        <summary>More filters</summary>
         <div className="grid grid-cols-2 gap-x-3 gap-y-4 px-4 py-4 sm:px-6">
         {compactFilters ? <>
           <label className="col-span-full min-w-0 text-xs font-medium sm:hidden">Sort
@@ -684,20 +783,20 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
           <select value={garmentType} onChange={(event) => {
             const nextStyle = event.target.value;
             setGarmentType(nextStyle);
-            if (selectedSize && !categoryItems.some((item) => listingSizes.get(item)?.includes(selectedSize) && matchesFreshType(item, nextStyle))) setTagSize("");
+            setTagSizes((sizes) => sizes.filter((size) => categoryItems.some((item) => listingSizes.get(item)?.includes(size) && matchesFreshType(item, nextStyle))));
             setPage(1);
           }} className={control}>
             <option value="">Any type</option>
             {styleOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label> : null}
-        <label className="min-w-0 text-xs font-medium">
+        {!refinedFilters ? <label className="min-w-0 text-xs font-medium">
           {sizeLabel}
-          <select value={tagSize} disabled={!availableSizes.length} onChange={(event) => { setTagSize(event.target.value); setPage(1); }} className={`${control} disabled:opacity-60`}>
+          <select value={sizeFilters[0] ?? ""} disabled={!availableSizes.length} onChange={(event) => { setTagSizes(event.target.value ? [event.target.value] : []); setPage(1); }} className={`${control} disabled:opacity-60`}>
             <option value="">{availableSizes.length ? "Any size" : "No sizes listed"}</option>
             {availableSizes.map((size) => <option key={size} value={size}>{size}</option>)}
           </select>
-        </label>
+        </label> : null}
         <label className="min-w-0 text-xs font-medium">Marketplace
           <select value={marketplace} onChange={(event) => { setMarketplace(event.target.value); setPage(1); }} className={control}>
             <option value="">All marketplaces</option>
@@ -720,8 +819,7 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
             {fabricOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-          <label className="text-xs font-medium">Min price + shipping ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={min} onChange={(event) => { setMin(event.target.value); setPage(1); }} className={control} /></label>
-          <label className="text-xs font-medium">Max price + shipping ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={max} onChange={(event) => { setMax(event.target.value); setPage(1); }} className={control} /></label>
+          {!refinedFilters ? rangeInputs : null}
           <fieldset className="col-span-full min-w-0">
             <legend className="text-xs font-medium">Color</legend>
             {visibleColors.length ? <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-1">
@@ -735,11 +833,13 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
               ))}
             </div> : <p className="mt-1 text-sm text-[var(--muted-ink)]">No colors listed for these results.</p>}
           </fieldset>
-          {invalidRange ? <p className="col-span-full text-sm" role="alert">Minimum price must be at or below the maximum.</p> : null}
+          {refinedFilters ? filterNavigation : null}
+          {refinedFilters && pickupPanel ? <button type="button" className="scout-toolbar-button text-[var(--accent)]" onClick={openPickup}>Local pickup</button> : null}
         </div>
+        </details>
         <div className="scout-dialog-footer">
           <button type="button" onClick={clearFilters} disabled={!hasFilters} className="scout-toolbar-button disabled:opacity-40">Clear filters</button>
-          <form method="dialog"><button className="scout-primary">Show {results.length} {results.length === 1 ? "piece" : "pieces"}</button></form>
+          <form method="dialog"><button value="apply" className="scout-primary" disabled={invalidRange}>Show {results.length} {results.length === 1 ? "piece" : "pieces"}</button></form>
         </div>
       </dialog>
       {toolbarNavigation && activeRefinements.length > 0 ? (

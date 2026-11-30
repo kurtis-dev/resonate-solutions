@@ -3,12 +3,16 @@ import { garmentOriginSignal } from "./garment-origins";
 
 const modern = /\b(?:reissue|reproduction|replica|vintage[- ]style|retro[- ]inspired|reprint|repro|lvc|levi'?s vintage clothing|ll bean signature|unite here)\b/i;
 const old = /\b(?:pre[- ]?1999|(?:19)?[4-8]0'?s|(?:early|mid)[ -](?:19)?90'?s|(?:year manufactured:|from|dated|made in|circa|c\.)\s*(?:19[4-8]\d|199[0-8])|(?:tag|label)\s+dated\s+(?:0?[1-9]|1[0-2])[/.-](?:19)?(?:[4-8]\d|9[0-8]))\b/i;
-const eighties = /\b(?:19)?80'?s\b|(?:^|\b(?:from|made in|dated|circa|year manufactured:)\s+)(?:19)8\d\b/i;
+const eighties = /\b(?:19)?80'?s\b|(?:^|\b(?:from|made in|manufactured in|dated|circa|year manufactured:)\s+)(?:19)8\d\b/i;
 const titledEighties = /^(?:vintage\s+)?198\d\b|\b198\d\s+(?:world\s+)?(?:tour|concert)\b/i;
 const sometime90s = /\b(?:19)?90'?s\b/i;
 const postNineties = /\b(?:(?:year manufactured:|from|dated|made in|circa)\s*20[0-2]\d|(?:20)?00s|2010s|2020s|y2k)\b/i;
 const from2000s = /\b(?:2000[’']?s|early 2000s|(?:from|made in|manufactured in|dated|circa|year manufactured:)\s*200\d)\b|^(?:vintage\s+)?200\d\b/i;
-const lateNineties = /\b(?:year manufactured:|from|dated|made in|circa)\s*1999\b/i;
+const yearManufactured = /\byear manufactured\s*:\s*((?:19|20)\d{2})\b/gi;
+const sellerDateClaim = /\b(?:decade\s*:|from|dated|made in|manufactured in|circa)\s*((?:19)?[89]0'?s|19[89]\d)\b/gi;
+const competingEra = /\b(?:19[2-7]0'?s|[2-7]0's|(?:vintage|decade:|from|circa|early|mid|late)\s+[2-7]0s|(?:(?:dated|from|made in|manufactured in|circa|c\.)\s+|^\s*(?:vintage\s+)?)(?:19[2-7]\d)|(?:tag|label)\s+dated\s+(?:0?[1-9]|1[0-2])[/.-](?:19)?[2-7]\d)\b/im;
+const crossDecadeRange = /\b(?:19[2-7]\d\s*[-–—/]\s*19[89]\d|198\d\s*[-–—/]\s*(?:19)?9\d|199\d\s*[-–—/]\s*20\d{2})\b/;
+const historicMilitary = /\b(?:ww\s*(?:ii|2|i|1)|world war\s*(?:ii|2|two|i|1|one)|second world war|first world war)\b/i;
 const historicLabels = /\b(?:actwu|acwa|i\.?l\.?g\.?w\.?u|international ladies'? garment workers(?:'|’)? union|amalgamated clothing (?:and textile )?workers|gimbels|(?:made in|country of origin:)\s*(?:west germany|czechoslovakia|u\.?s\.?s\.?r\.?))\b/i;
 const archivalMillLabels = [
   { pattern: /\bchippewa falls woolen (?:and textile )?mill(?:s| company| co\b)?\b/i, note: "The listing mentions the Chippewa Falls Woolen Mill name. Compare the actual tag with the museum examples from before the mill closed in 1962." },
@@ -29,7 +33,9 @@ const canvas = /\b(?:canvas|duck(?!\s+head\b|\s+camo\b))\b/i;
 
 export function vintageSignals({ title, description, manufactureOrigin }: Pick<ListingInput, "title" | "description" | "manufactureOrigin">) {
   const text = [title, description].filter(Boolean).join("\n").replace(/[’‘]/g, "'");
-  const withoutStyleDates = (value: string) => value.replace(/\b(?:(?:19|20)?[4-9]0'?s|(?:20)?00'?s|(?:19|20)\d{2})[- ]+(?:style|inspired|look|aesthetic|revival)\b/gi, "");
+  const withoutStyleDates = (value: string) => value
+    .replace(/\b(?:(?:19|20)?[2-9]0'?s|(?:20)?00'?s|(?:19|20)\d{2})[- ]+(?:style|inspired|look|aesthetic|revival|throwback)\b/gi, "")
+    .replace(/\b(?:inspired by|throwback to|(?:the )?(?:style|look|aesthetic) of)\s+(?:the\s+)?(?:(?:19|20)?[2-9]0'?s|(?:20)?00'?s|(?:19|20)\d{2})\b/gi, "");
   const eraText = withoutStyleDates(text);
   const eraTitle = withoutStyleDates(title);
   const shell = text.replace(lining, "").replace(liningMaterial, "").replace(/\b(?:lining|liner|fill|padding|insulation)\s+(?:\d{1,3}\s*%\s*)?(?:cotton|wool|polyester|nylon|acrylic|synthetic)\b/gi, "");
@@ -42,20 +48,26 @@ export function vintageSignals({ title, description, manufactureOrigin }: Pick<L
   const natural = /\b(?:100\s*%\s*(?:cotton|wool)|pure wool|all wool)\b/i.test(shell) && !mixedFibers;
   const cotton = !mixedFibers && /\bcotton\b/i.test(shell);
   const wool = !mixedFibers && /\bwool\b/i.test(shell);
-  const fromEighties = eighties.test(eraText) || titledEighties.test(eraTitle);
-  const fromNineties = sometime90s.test(eraText) || /\b(?:from|made in|dated|circa|year manufactured:)\s*199\d\b/i.test(eraText) || /^(?:vintage\s+)?199\d\b|\b199\d\s+(?:world\s+)?(?:tour|concert)\b/i.test(eraTitle);
-  const before1999 = old.test(eraText) || fromEighties || /^(?:vintage\s+)?199[0-8]\b|\b199[0-8]\s+(?:world\s+)?(?:tour|concert)\b/i.test(eraTitle);
+  const statedYears = Array.from(eraText.matchAll(yearManufactured), ([, year]) => Number(year));
+  const sellerDates = Array.from(eraText.matchAll(sellerDateClaim), ([, date]) => date.replace(/^19/, "").charAt(0));
+  const fromEighties = statedYears.some((year) => year >= 1980 && year <= 1989) || sellerDates.includes("8") || eighties.test(eraTitle) || titledEighties.test(eraTitle);
+  const fromNineties = statedYears.some((year) => year >= 1990 && year <= 1999) || sellerDates.includes("9") || sometime90s.test(eraTitle) || /^(?:vintage\s+)?199\d\b|\b199\d\s+(?:world\s+)?(?:tour|concert)\b/i.test(eraTitle);
+  const earlierEra = competingEra.test(eraText) || historicMilitary.test(eraTitle);
+  const before1999 = old.test(eraText) || earlierEra || fromEighties || /^(?:vintage\s+)?199[0-8]\b|\b199[0-8]\s+(?:world\s+)?(?:tour|concert)\b/i.test(eraTitle);
   const originEvidence = garmentOriginSignal({ title, description, manufactureOrigin });
   const isModern = originEvidence.later || modern.test(text);
   const archivalMill = archivalMillLabels.find(({ pattern }) => pattern.test(text));
   const mentionsArchivalTag = archivalMill && text.split(/[\n;!?]/).some((part) =>
     archivalMill.pattern.test(part) && /\b(?:tag|label|stamp)\b/i.test(part));
-  const dated2000s = from2000s.test(text);
-  const afterNineties = dated2000s || postNineties.test(text);
-  const period = isModern || afterNineties || lateNineties.test(text) ? -2
-    : before1999 || historicLabels.test(text) || mentionsArchivalTag ? 2 : fromNineties ? 1 : 0;
+  const dated2000s = from2000s.test(eraText);
+  const afterNineties = dated2000s || postNineties.test(eraText) || statedYears.some((year) => year >= 2000);
+  const conflictingDecade = crossDecadeRange.test(eraText) || ((fromEighties || fromNineties) &&
+    (fromEighties && fromNineties || earlierEra || mentionsArchivalTag || statedYears.some((year) => year < 1980)));
+  const period = isModern || afterNineties ? -2
+    : before1999 || historicLabels.test(text) || mentionsArchivalTag || statedYears.some((year) => year < 1999) ? 2 : fromNineties ? 1 : 0;
   const build = pureSynthetic || (blend && (light.test(shell) || !substantial)) ? -2 : substantial && (natural || reinforced) ? 2 : substantial || natural ? 1 : 0;
   const eraNote = originEvidence.later ? originEvidence.note ?? "The named line points to a later release."
+    : conflictingDecade && !isModern ? "The listing mentions conflicting periods. Check the garment tag for a date."
     : dated2000s && !isModern ? "Seller date language points to the 2000s. Check the label photos."
     : period < 0 ? "Listing wording points to a newer garment or reissue."
     : period === 2 ? (archivalMill?.note ?? (before1999 ? "Seller date language points to before 1999. Check the label photos." : "A period label or origin is mentioned. Check the actual tag and garment."))
@@ -67,8 +79,8 @@ export function vintageSignals({ title, description, manufactureOrigin }: Pick<L
     : substantial ? "Listing mentions a substantial fabric or reinforced construction."
     : null;
   const eraDecade = fromEighties === fromNineties ? null : fromEighties ? "80s" : "90s";
-  const decade = !isModern && (dated2000s || /\b(?:00[’']?s|y2k)\b/i.test(text)) ? "y2k"
-    : !isModern && !afterNineties ? eraDecade : null;
+  const decade = !isModern && !conflictingDecade && (dated2000s || /\b(?:00[’']?s|y2k)\b/i.test(eraText)) ? "y2k"
+    : !isModern && !afterNineties && !conflictingDecade ? eraDecade : null;
   const sturdy2000s = decade === "y2k" && build > 0 && substantial && !light.test(shell);
   const constructionNote = construction.length ? `The listing mentions ${construction.map(({ label }) => label).join(", ")}. Check the detail photos.` : null;
   return { decade, period, build, originBoost: isModern ? 0 : originEvidence.boost, sturdy2000s, natural, eraNote, fabricNote, constructionNote, cotton, wool, sturdyBlend: mixedFibers && substantial && !pureSynthetic && !light.test(shell), canvas: canvas.test(shell) };

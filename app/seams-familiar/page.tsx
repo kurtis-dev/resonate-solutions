@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { FreshCatalog } from "@/components/fieldwear/listing-workbench";
 import { LocalPickup } from "@/components/seams/local-pickup";
 import { SeamsWordmark } from "@/components/seams/wordmark";
+import { GarmentPicker } from "@/components/seams/garment-picker";
 import { SeamsActivity } from "@/components/seams/activity";
 import { ScoutSubmit } from "@/components/fieldwear/scout-submit";
 import { classifyGarment } from "@/lib/fieldwear/listing-model";
@@ -225,13 +226,12 @@ export default async function SeamsFamiliar({ searchParams }: { searchParams: Pr
         ) : showCatalog ? (
           <>
             <section id="fresh" aria-labelledby="catalog-title" className="seams-catalog my-5 scroll-mt-6">
-              {departmentNavigation}
-              <nav className="seams-garments" aria-label="Shop by garment">
-                {garmentChoices.map(([value, label]) => (
-                  <Link key={value} href={catalogHref({ decade, department, garment: value })}
-                    aria-current={initialKind === value ? "page" : undefined} scroll={false}>{label}</Link>
-                ))}
-              </nav>
+              <div className="seams-browse-controls">
+                {departmentNavigation}
+                <GarmentPicker value={initialKind} options={garmentChoices.map(([value, label]) => ({
+                  value, label, href: catalogHref({ decade, department, garment: value }),
+                }))} />
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-x-4">
                 <h2 id="catalog-title" className="seams-catalog-title">{member?.settings ? "Your fresh finds" : "Vintage clothing"}</h2>
                 <nav className="seams-decades" aria-label="Shop collections">
