@@ -40,6 +40,10 @@ export function garmentSearchMatch(lane: GarmentSearch, item: LiveListing, fit: 
   if (lane.kind === "shirt" && lane.id !== "tees" && /\b(?:t[- ]?shirts?|short[- ]sleeve|polo|hoodie)\b/i.test(item.title)) return null;
   if (lane.id === "chambray" && !/\b(?:chambray|cotton|twill|denim)\b/i.test(text)) return null;
   if (lane.id === "wool" && /\b(?:polyester|acrylic) (?:shirt|shell)\b/i.test(item.title)) return null;
+  if (lane.id === "fatigues" && (
+    /\b(?:golf|chino|dress pants|slacks|five[- ]pocket|5[- ]pocket)\b/i.test(item.title)
+    || !/\b(?:og[- ]?107|m[- ]?65|bdu|fatigues?(?![- ]green)|military|army|surplus|combat|field (?:pants|trousers))\b/i.test(item.title)
+  )) return null;
   const quality = vintageSignals(item);
   if (quality.build < 0) return null;
   const price = item.priceCents + (item.shippingCents ?? 0);
@@ -48,8 +52,8 @@ export function garmentSearchMatch(lane: GarmentSearch, item: LiveListing, fit: 
   const tall = lane.kind === "shirt" && shirtSizeTokens(item.size ?? item.title).includes("XLT");
   const measured = lane.kind === "pants" && (item.sizeBasis === "measured" || reportedPantsFit(item.title));
   const categoryClue = lane.id === "chambray" && /\bchambray\b/i.test(item.title)
-    || lane.id === "fatigues" && /\b(?:og[- ]?107|m[- ]?65|sateen|surplus|utility trousers)\b/i.test(item.title);
-  const rank = (tall ? 90 : 0) + (measured ? 8 : 0) + (item.shippingCents == null ? 0 : 6) + (categoryClue ? 12 : 0)
+    || lane.id === "fatigues" && /\b(?:og[- ]?107|m[- ]?65|u\.?s\.? (?:army|military)|sateen|surplus)\b/i.test(item.title);
+  const rank = (measured ? 8 : 0) + (item.shippingCents == null ? 0 : 6) + (categoryClue ? 12 : 0)
     + (lane.evidencePattern.test(item.title) ? 3 : 0) + quality.build * 5 + quality.period * 4 + quality.originBoost;
-  return { item, rank, later: quality.period < 0, price };
+  return { item, rank, tall, later: quality.period < 0, price };
 }

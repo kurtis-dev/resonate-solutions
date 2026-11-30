@@ -198,7 +198,8 @@ export async function searchSeamsGarment(id: string, fit: ScoutPreferences) {
   }
   const inspections = Array.from(candidates.values()).filter((item) => lane.garmentPattern.test(item.title))
     .map((item) => ({ item, fit: sizeMatch({ ...item, garmentKind: lane.kind }, fit), match: garmentSearchMatch(lane, item, fit) }))
-    .sort((a, b) => Number(b.fit) - Number(a.fit) || (b.match?.rank ?? 0) - (a.match?.rank ?? 0));
+    .sort((a, b) => Number(b.fit) - Number(a.fit) || Number(Boolean(b.match?.tall)) - Number(Boolean(a.match?.tall))
+      || (b.match?.rank ?? 0) - (a.match?.rank ?? 0));
   const knownFit = inspections.filter((entry) => entry.fit).slice(0, 19);
   const unknownFit = inspections.filter(({ item, fit: known }) => !known && !item.size).slice(0, 6);
   await Promise.allSettled([...knownFit, ...unknownFit].map(async ({ item }) => {
@@ -231,7 +232,7 @@ export async function searchSeamsGarment(id: string, fit: ScoutPreferences) {
   const listings = Array.from(candidates.values()).flatMap((item) => {
     const match = garmentSearchMatch(lane, item, fit);
     return match ? [match] : [];
-  }).sort((a, b) => Number(a.later) - Number(b.later) || b.rank - a.rank || a.price - b.price)
+  }).sort((a, b) => Number(b.tall) - Number(a.tall) || Number(a.later) - Number(b.later) || b.rank - a.rank || a.price - b.price)
     .slice(0, 120).map(({ item }) => item);
   const runs = results.filter((result) => result.status === "fulfilled").length;
   console.info("Seams garment search", JSON.stringify({ category: id, runs, attempted: queries.length, matches: listings.length }));
