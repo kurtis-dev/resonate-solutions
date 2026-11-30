@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 export const metadata = { title: "Garment searches | Seams Familiar" };
 
-const search = unstable_cache(searchSeamsGarment, ["seams-garment-search-v1"], { revalidate: 600 });
+const search = unstable_cache(searchSeamsGarment, ["seams-garment-search-v2"], { revalidate: 600 });
 const path = seamsPath + "/searches";
 
 export default async function GarmentSearches({ searchParams }: { searchParams: Promise<{ category?: string }> }) {

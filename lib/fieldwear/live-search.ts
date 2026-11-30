@@ -180,7 +180,9 @@ export async function searchSeamsGarment(id: string, fit: ScoutPreferences) {
   const filter = ["conditions:{USED}", "deliveryCountry:US", "buyingOptions:{FIXED_PRICE}", "searchInDescription:true",
     ...(cap != null ? [`price:[0..${cap}]`, "priceCurrency:USD"] : [])].join(",");
   const results = await Promise.allSettled(queries.map(async (q) => {
-    const params = new URLSearchParams({ q, category_ids: lane.category, filter, limit: "80" });
+    const params = new URLSearchParams({ q, filter, limit: "80" });
+    // Surplus sellers also list actual utility trousers under collectibles.
+    if (lane.id !== "fatigues") params.set("category_ids", lane.category);
     const response = await fetch(`${ebay}/buy/browse/v1/item_summary/search?${params}`,
       { headers, cache: "no-store", signal: AbortSignal.timeout(6500) });
     if (!response.ok) throw new Error(`eBay category status ${response.status}`);

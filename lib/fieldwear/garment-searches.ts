@@ -16,13 +16,14 @@ export function garmentSizeQueries(lane: GarmentSearch, sizes: string[]) {
     const aliases = Array.from(new Set(["TXL", "XLT", '"XL tall"', ...sizes.flatMap((size) =>
       shirtSizeTokens(size).flatMap((tag) => tag === "2XL" ? ["2XL", "XXL"] : /^[SMLX0-9T]+$/.test(tag) ? [tag] : []))]));
     const sizeGroup = `(${aliases.slice(0, 9).join(",")})`;
-    return [...lane.queries, ...lane.queries.slice(0, 2).map((q) => `${q} ${sizeGroup}`)];
+    return [...lane.queries, ...lane.queries.slice(0, lane.id === "tees" ? 3 : 2).map((q) => `${q} ${sizeGroup}`)];
   }
   const fit = Array.from(new Set(sizes.flatMap(pantsSizeTokens))).filter((size) => /^\d{2}x\d{2}$/.test(size)).slice(0, 8);
   const groups = fit.flatMap((size, index) => index % 2 ? [] : [fit.slice(index, index + 2)]);
-  const sized = groups.map((group) => {
+  const sized = groups.flatMap((group) => {
     const spelling = group.flatMap((size) => [size, `"${size.replace("x", " x ")}"`]);
-    return `${lane.queries[0]} (${spelling.join(",")})`;
+    const seeds = lane.id === "fatigues" ? ["(military,army,fatigue) pants", '(BDU,\"OG 107\",sateen) (pants,trousers)'] : [lane.queries[0]];
+    return seeds.map((q) => `${q} (${spelling.join(",")})`);
   });
   return [...lane.queries, ...sized];
 }
@@ -37,6 +38,7 @@ export function garmentSearchMatch(lane: GarmentSearch, item: LiveListing, fit: 
   if (!acceptableKind || !sizeMatch({ ...item, garmentKind: lane.kind }, fit)) return null;
   if (lane.id === "tees" && /\b(?:graphic|print(?:ed)?|tour|concert|souvenir|parody|tie dye|performance|polo)\b/i.test(item.title)) return null;
   if (lane.kind === "shirt" && lane.id !== "tees" && /\b(?:t[- ]?shirts?|short[- ]sleeve|polo|hoodie)\b/i.test(item.title)) return null;
+  if (lane.id === "chambray" && !/\b(?:chambray|cotton|twill|denim)\b/i.test(text)) return null;
   if (lane.id === "wool" && /\b(?:polyester|acrylic) (?:shirt|shell)\b/i.test(item.title)) return null;
   const quality = vintageSignals(item);
   if (quality.build < 0) return null;
@@ -45,7 +47,9 @@ export function garmentSearchMatch(lane: GarmentSearch, item: LiveListing, fit: 
   if (cap != null && (item.shippingCents == null || price > Math.round(cap * 100))) return null;
   const tall = lane.kind === "shirt" && shirtSizeTokens(item.size ?? item.title).includes("XLT");
   const measured = lane.kind === "pants" && (item.sizeBasis === "measured" || reportedPantsFit(item.title));
-  const rank = (tall ? 90 : 0) + (measured ? 8 : 0) + (item.shippingCents == null ? 0 : 6)
+  const categoryClue = lane.id === "chambray" && /\bchambray\b/i.test(item.title)
+    || lane.id === "fatigues" && /\b(?:og[- ]?107|m[- ]?65|sateen|surplus|utility trousers)\b/i.test(item.title);
+  const rank = (tall ? 90 : 0) + (measured ? 8 : 0) + (item.shippingCents == null ? 0 : 6) + (categoryClue ? 12 : 0)
     + (lane.evidencePattern.test(item.title) ? 3 : 0) + quality.build * 5 + quality.period * 4 + quality.originBoost;
   return { item, rank, later: quality.period < 0, price };
 }

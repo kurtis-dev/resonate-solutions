@@ -18,9 +18,10 @@
     "kind": "shirt",
     "category": "1059",
     "queries": [
-      "chambray two pocket work shirt",
+      "chambray work shirt",
       "blue two pocket work shirt cotton",
-      "(chambray,denim) uniform button shirt"
+      "(chambray,denim) uniform button shirt",
+      "(BigMac,\"Big Mac\",\"Big Yank\",Sears) (chambray,uniform) shirt"
     ],
     "evidence": "chambray|two[- ]pockets?|double[- ]pockets?|uniform|work shirt",
     "garment": "chambray|work shirt|uniform"
@@ -46,7 +47,7 @@
     "queries": [
       "virgin wool plaid button shirt",
       "wool snap overshirt",
-      "(Pendleton,Woolrich,Eddie Bauer) wool (field,board,shirt)"
+      "(Pendleton,Woolrich,\"Eddie Bauer\") wool (field,board,shirt)"
     ],
     "evidence": "wool",
     "garment": "shirt|overshirt|shacket"
@@ -83,11 +84,13 @@
     "kind": "pants",
     "category": "57989",
     "queries": [
+      "(fatigue,\"field pants\",sateen) (army,military,olive) pants",
+      "(OG-107,OG107,\"OG 107\",M65,\"M-65\") (pants,trousers)",
+      "(BDU,fatigue) (sateen,ripstop,cotton) pants",
       "olive sateen utility trousers",
-      "(OG-107,OG107) (pants,trousers)",
-      "(fatigue,field,utility) (sateen,ripstop,canvas) pants"
+      "military surplus olive cargo trousers"
     ],
-    "evidence": "fatigue|og[- ]?107|sateen|field pants|utility trousers",
+    "evidence": "fatigues?|og[- ]?107|m[- ]?65|sateen|bdu|field pants|utility trousers|olive|woodland",
     "garment": "pants|trousers|fatigues"
   },
   {
