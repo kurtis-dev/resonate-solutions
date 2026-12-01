@@ -46,6 +46,12 @@ export function initializeSeams() {
     await sql`CREATE TABLE IF NOT EXISTS seams_catalog (
       department text PRIMARY KEY, listings jsonb NOT NULL DEFAULT '[]', checked_at timestamptz, lease_until timestamptz
     )`;
+    await sql`CREATE TABLE IF NOT EXISTS seams_wardrobe_search (
+      hunt text PRIMARY KEY, result jsonb, checked_at timestamptz, lease_until timestamptz
+    )`;
+    await sql`CREATE TABLE IF NOT EXISTS seams_wardrobe_approvals (
+      hunt text NOT NULL, listing_key text NOT NULL, PRIMARY KEY (hunt, listing_key)
+    )`;
     await sql`CREATE TABLE IF NOT EXISTS seams_daily_catalog_runs (
       started_at timestamptz PRIMARY KEY, result jsonb NOT NULL
     )`;

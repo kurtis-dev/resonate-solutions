@@ -15,7 +15,7 @@ export const interestLabels = {
   denim: "Denim", workwear: "Workwear", knitwear: "Knitwear", dresses: "Dresses & skirts", jackets: "Jackets", vintage90s: "90s",
 } as const;
 
-const sourceKey = (listing: LiveListing) => `${listing.source}:${listing.externalId}`;
+const sourceKey = (listing: Pick<LiveListing, "source" | "externalId">) => `${listing.source}:${listing.externalId}`;
 export { sourceKey as seamsListingKey };
 const maxUnverifiedAge = 36 * 60 * 60 * 1000;
 const catalogRulesVersion = 9;

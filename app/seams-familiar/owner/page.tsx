@@ -311,6 +311,7 @@ export default async function FieldwearPage({ searchParams }: { searchParams: Pr
         </div>
       </header>
       <div className="scout-container">
+        <a href={ownerCatalogPath + "/wardrobe"} className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Review As Seen On matches</a>
         {archived ? (
           <>
             <div id="archive" className="mb-5 scroll-mt-6 border-b border-[var(--line)] pb-3 pt-5">

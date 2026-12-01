@@ -10,6 +10,7 @@ import { hasModernTourProductionClaim, isPeriodTourShirt } from "@/lib/seams/tou
 import { originSearchLanes } from "./garment-origins";
 import { browningReference, sleeveBudgetCents, sleeveSearchQueries } from "./sleeve-search";
 import { garmentSearchMatch, garmentSizeQueries, garmentSearches } from "./garment-searches";
+import type { WardrobeHunt } from "@/lib/seams/wardrobe";
 
 const day = 86_400_000;
 const ebay = "https://api.ebay.com";
@@ -324,6 +325,48 @@ export async function searchSeamsSleeveShirts() {
   console.info("Seams sleeve search", JSON.stringify({ keywordRuns, photoRuns, raw: candidates.size,
     photoCandidates: Array.from(candidates.values()).filter(({ fromPhoto }) => fromPhoto).length }));
   return { keywordRuns, photoRuns, listings: Array.from(candidates.values()) };
+}
+
+export async function searchSeamsEbayWardrobe(hunt: WardrobeHunt, photo: Promise<string>, approvedIds: string[], now: number) {
+  const client = process.env.EBAY_CLIENT_ID;
+  const secret = process.env.EBAY_CLIENT_SECRET;
+  if (!client || !secret) return { keywordRuns: 0, photoRuns: 0, listings: [] as LiveListing[] };
+  const token = await ebayToken(client, secret);
+  const headers = { Authorization: `Bearer ${token}`, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US" };
+  const params = { category_ids: hunt.category, filter: "deliveryCountry:US,buyingOptions:{FIXED_PRICE}", limit: "50" };
+  const browse = async (q?: string, image?: string) => {
+    const search = new URLSearchParams(q ? { ...params, q } : params);
+    const result = await fetch(`${ebay}/buy/browse/v1/item_summary/${image ? "search_by_image" : "search"}?${search}`, {
+      method: image ? "POST" : "GET", headers: image ? { ...headers, "Content-Type": "application/json" } : headers,
+      body: image ? JSON.stringify({ image }) : undefined, cache: "no-store", signal: AbortSignal.timeout(7500),
+    });
+    if (!result.ok) throw new Error(`eBay wardrobe ${image ? "photo" : "keyword"} search returned ${result.status}`);
+    return ((await result.json()) as { itemSummaries?: EbayItem[] }).itemSummaries ?? [];
+  };
+  const [keywords, [byPhoto], approved] = await Promise.all([
+    Promise.allSettled(hunt.ebay.map((q) => browse(q))),
+    Promise.allSettled([photo.then((image) => browse(undefined, image))]),
+    Promise.allSettled(approvedIds.filter((id) => /^\d+$/.test(id)).slice(0, 8).map(async (id) => {
+      const params = new URLSearchParams({ legacy_item_id: id });
+      const result = await fetch(`${ebay}/buy/browse/v1/item/get_item_by_legacy_id?${params}`, {
+        headers, cache: "no-store", signal: AbortSignal.timeout(5000),
+      });
+      if (!result.ok) return [];
+      const item = await result.json() as EbayItem;
+      return item.estimatedAvailabilities?.length && item.estimatedAvailabilities.every(({ estimatedAvailabilityStatus }) => estimatedAvailabilityStatus === "OUT_OF_STOCK")
+        || item.buyingOptions && !item.buyingOptions.includes("FIXED_PRICE") ? [] : [item];
+    })),
+  ]);
+  const confirmedIds = new Set(approved.flatMap((result) => result.status === "fulfilled"
+    ? result.value.map((item) => item.legacyItemId ?? item.itemWebUrl?.match(/\/(\d+)(?:[?#]|$)/)?.[1]) : []));
+  if (byPhoto.status === "rejected") console.warn("Seams wardrobe photo search", hunt.id, String(byPhoto.reason));
+  const listings = [...approved, byPhoto, ...keywords].flatMap((result) => result.status === "fulfilled" ? result.value : [])
+    .flatMap((raw) => {
+      const item = mapItem(raw, now);
+      if (!item || item.priceCents == null || (approvedIds.includes(item.externalId) && !confirmedIds.has(item.externalId))) return [];
+      return [{ ...item, catalogCheckedAt: new Date(now).toISOString() }];
+    });
+  return { keywordRuns: keywords.filter((run) => run.status === "fulfilled").length, photoRuns: Number(byPhoto.status === "fulfilled"), listings };
 }
 
 export async function searchSeamsEbayBrands(department: "men" | "women", shopListings: readonly LiveListing[]): Promise<SourceResult> {

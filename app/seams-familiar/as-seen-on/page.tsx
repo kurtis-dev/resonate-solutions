@@ -1,35 +1,25 @@
+import Image from "next/image";
 import Link from "next/link";
+import { after } from "next/server";
 import { seamsPath } from "@/lib/seams/paths";
+import { wardrobeArchive, wardrobeHunts } from "@/lib/seams/wardrobe";
+import { readWardrobeWatch, refreshWardrobeWatch } from "@/lib/seams/wardrobe-watch";
 import "../../fieldwear/scout.css";
 import "../storefront.css";
 
 export const metadata = { title: "As Seen On | Seams Familiar" };
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
-const looks = [
-  {
-    name: "Monica Geller", show: "Friends · The One with the Sharks",
-    garment: "Marni lace-up blouse and Juicy Couture pants",
-    description: "Propstore documents the striped Marni blouse and green cotton pants worn by Courteney Cox in this episode.",
-    source: "https://propstoreauction.com/lot-details/index/catalog/525/lot/208795/116-Monica-Geller-s-Courteney-Cox-The-One-with-the-Sharks-Shirt-with-Pants-FRIENDS-T-V-SERIES-1994-2004",
-    credit: "Propstore auction archive",
-  },
-  {
-    name: "Fonzie", show: "Happy Days",
-    garment: "Western Costume Co. leather jacket",
-    description: "The Smithsonian holds this jacket worn by Henry Winkler and identifies Western Costume Co. as its maker.",
-    source: "https://americanhistory.si.edu/collections/object/nmah_670110",
-    credit: "Smithsonian collection",
-  },
-  {
-    name: "Chandler Bing", show: "Friends · The One with the Tea Leaves",
-    garment: "Fruit of the Loom tee and Tommy Bahama pants",
-    description: "The Warner Bros. auction lot includes Chandler’s white cotton tee, olive zip-up, and olive silk trousers from the CD-sorting scene.",
-    source: "https://usm.propstoreauction.com/lot-details/index/catalog/228/lot/57015/Lot-31-FRIENDS-Chandler-Bing-s-CD-Sorting-Costume",
-    credit: "Propstore auction archive",
-  },
-];
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-export default function AsSeenOn() {
+export default async function AsSeenOn() {
+  const rows = await readWardrobeWatch().catch(() => []);
+  if (process.env.VERCEL_ENV === "production" && wardrobeHunts.some((hunt) =>
+    !rows.some((row) => row.hunt === hunt.id && Date.now() - Date.parse(row.checked_at) < 6 * 3_600_000))) {
+    after(async () => { await refreshWardrobeWatch().catch(() => console.error("Seams wardrobe refresh unavailable")); });
+  }
+
   return (
     <main className="fieldwear-scout seams-public min-h-screen pb-12">
       <div className="scout-container">
@@ -39,21 +29,49 @@ export default function AsSeenOn() {
           <Link href={seamsPath + "/as-seen-on"} aria-current="page">As Seen On</Link>
         </nav>
         <h1 className="mt-5 text-2xl font-bold">As Seen On</h1>
-        <p className="mb-5 mt-2 max-w-xl text-sm leading-relaxed text-[var(--muted-ink)]">Documented pieces worn on screen. A shopping link requires a verified match to the original piece or the same model and colorway.</p>
-        <div className="grid gap-4 md:grid-cols-3">
-          {looks.map((look) => (
-            <article key={look.name} className="flex flex-col border border-[var(--line)] bg-[var(--paper)] p-5">
-              <p className="text-sm font-semibold text-[var(--accent)]">{look.show}</p>
-              <h2 className="mt-2 text-xl font-bold">{look.name}</h2>
-              <p className="mt-1 text-sm font-bold">{look.garment}</p>
-              <p className="mb-4 mt-2 text-sm leading-relaxed">{look.description}</p>
-              <div className="mt-auto border-t border-[var(--line)] pt-2">
-                <p className="text-xs font-semibold text-[var(--muted-ink)]">No verified listing for sale</p>
-                <a className="inline-flex min-h-11 items-center text-sm text-[var(--accent)] underline underline-offset-4" href={look.source}>{look.credit}</a>
-              </div>
-            </article>
-          ))}
-        </div>
+        <p className="mb-5 mt-2 max-w-xl text-sm leading-relaxed text-[var(--muted-ink)]">Documented pieces from TV, the stage, and off camera. Every shopping link is verified against the model and colorway.</p>
+        <section aria-labelledby="wardrobe-watch" className="mb-8">
+          <h2 id="wardrobe-watch" className="mb-3 text-xl font-bold">Monica’s wardrobe watch</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {wardrobeHunts.map((look) => {
+              const matches = rows.find((row) => row.hunt === look.id)?.approved ?? [];
+              return (
+                <article key={look.id} className="flex flex-col border border-[var(--line)] bg-[var(--paper)] p-5">
+                  <p className="text-sm font-semibold text-[var(--accent)]">{look.context}</p>
+                  <h3 className="mt-2 text-lg font-bold">{look.garment}</h3>
+                  <p className="mb-4 mt-2 text-sm leading-relaxed">{look.description}</p>
+                  {matches.length ? <ul className="mb-2 grid gap-3">{matches.map((item) => (
+                    <li key={item.url} className="flex items-center gap-3 border-t border-[var(--line)] pt-3">
+                      {item.imageUrl ? <Image unoptimized width={120} height={120} src={item.imageUrl} alt={item.title} className="h-20 w-20 object-contain" /> : null}
+                      <div>
+                        <p className="text-sm font-bold">{item.title}</p>
+                        <p className="text-sm">{dollars.format((item.priceCents ?? 0) / 100)}</p>
+                        <p className="text-xs text-[var(--muted-ink)]">{item.shippingCents == null ? "Check shipping with seller"
+                          : item.shippingCents === 0 ? "Free shipping" : "+ " + dollars.format(item.shippingCents / 100) + " shipping"}</p>
+                        <a className="inline-flex min-h-11 items-center text-sm font-semibold underline" href={item.url}>Shop verified match</a>
+                      </div>
+                    </li>
+                  ))}</ul> : <p className="border-t border-[var(--line)] pt-3 text-xs font-semibold text-[var(--muted-ink)]">No verified listing for sale</p>}
+                  <a className="mt-auto inline-flex min-h-11 items-center text-sm text-[var(--accent)] underline underline-offset-4" href={look.source}>View archive photos</a>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+        <section aria-labelledby="wardrobe-archive">
+          <h2 id="wardrobe-archive" className="mb-3 text-xl font-bold">Wardrobe archive</h2>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {wardrobeArchive.map((look) => (
+              <article key={look.id} className="flex flex-col border border-[var(--line)] bg-[var(--paper)] p-5">
+                <p className="text-sm font-semibold text-[var(--accent)]">{look.context}</p>
+                <h3 className="mt-2 text-lg font-bold">{look.name}</h3>
+                <p className="mt-1 text-sm font-bold">{look.garment}</p>
+                <p className="mb-3 mt-2 text-sm leading-relaxed">{look.description}</p>
+                <a className="mt-auto inline-flex min-h-11 items-center text-sm text-[var(--accent)] underline underline-offset-4" href={look.source}>{look.credit}</a>
+              </article>
+            ))}
+          </div>
+        </section>
       </div>
     </main>
   );
