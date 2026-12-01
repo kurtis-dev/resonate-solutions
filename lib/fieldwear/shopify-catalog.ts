@@ -54,7 +54,7 @@ function normalizeSize(value: string) {
     .replace(/\b(\d{2})\s*W[-\s]+(\d{2})\s*L\b/gi, "$1x$2");
 }
 
-function catalogListings(products: CatalogProduct[], preferences: ScoutPreferences, scope?: ShopifyGarmentScope) {
+function catalogListings(products: CatalogProduct[], preferences: ScoutPreferences, scope?: ShopifyGarmentScope, wardrobe = false) {
   const unique = new Map<string, ListingInput>();
   for (const product of products) {
     const title = product.title?.trim();
@@ -64,9 +64,11 @@ function catalogListings(products: CatalogProduct[], preferences: ScoutPreferenc
     const womenswear = preferences.department === "women";
     if (garmentKind === "unknown" || (scope ? scope !== "all" && garmentKind !== scope : !womenswear && garmentKind !== "pants")) continue;
     if (womenswear && departmentMatch({ title, garmentKind }, "women") < 2 && departmentMatch({ title, garmentKind }, "unisex") < 2) continue;
-    const quality = vintageSignals({ title, description });
-    if (garmentKind === "pants" ? !isSturdyShopGarment(title, description, "pants") : (quality.build < 0 || (quality.build <= 0 && quality.period <= 0))) continue;
-    if (scope && casualTopStyle(title) && !isQualityCasualTop({ title, description })) continue;
+    if (!wardrobe) {
+      const quality = vintageSignals({ title, description });
+      if (garmentKind === "pants" ? !isSturdyShopGarment(title, description, "pants") : (quality.build < 0 || (quality.build <= 0 && quality.period <= 0))) continue;
+      if (scope && casualTopStyle(title) && !isQualityCasualTop({ title, description })) continue;
+    }
     const budget = garmentKind === "pants" || garmentKind === "skirt" ? preferences.pantsBudget : preferences.shirtBudget;
     if (/\b(?:select pair|assorted|mystery|bundle|lot of|nwt|deadstock|new with tags)\b/i.test(title)) continue;
     for (const variant of product.variants ?? []) {
@@ -105,12 +107,12 @@ function catalogListings(products: CatalogProduct[], preferences: ScoutPreferenc
   });
 }
 
-export async function searchShopifyCatalog(preferences: ScoutPreferences, keywords: string, profile = profileUrl, scope?: ShopifyGarmentScope) {
+export async function searchShopifyCatalog(preferences: ScoutPreferences, keywords: string, profile = profileUrl, scope?: ShopifyGarmentScope, { wardrobe = false } = {}) {
   const sizes = (scope === "all" ? [] : scope && scope !== "pants" && scope !== "skirt" ? preferences.shirtSizes : preferences.pantsSizes).slice(0, 6);
   const department = { any: "", men: "men's", women: "women's", unisex: "unisex" }[preferences.department];
   const womenswear = preferences.department === "women";
   const terms = keywords.replace(/\bvintage\b/gi, "").trim();
-  const lanes = scope ? (terms ? [terms, ...publicLanes[scope].slice(0, 3).map((lane) => `${terms} ${lane}`)] : publicLanes[scope])
+  const lanes = wardrobe && terms ? [terms] : scope ? (terms ? [terms, ...publicLanes[scope].slice(0, 3).map((lane) => `${terms} ${lane}`)] : publicLanes[scope])
     : terms ? [womenswear ? terms : terms + " work pants"] : womenswear ? [
     "cotton denim chore jacket", "wool Pendleton plaid skirt", "cotton denim shirt dress",
     "cotton chambray blouse", "wool cardigan 1990s", "high rise straight denim jeans", "duck canvas carpenter pants",
@@ -176,5 +178,5 @@ export async function searchShopifyCatalog(preferences: ScoutPreferences, keywor
   const products = results.flatMap((result) => result.status === "fulfilled" ? result.value.products : []);
   const status: "searched" | "partial" | "unavailable" = results.every((result) => result.status === "rejected") ? "unavailable"
     : results.some((result) => result.status === "rejected" || result.value.partial) ? "partial" : "searched";
-  return { status, listings: catalogListings(products, preferences, scope), checkedAt, expiresAt: checkedAt + ageLimit };
+  return { status, listings: catalogListings(products, preferences, scope, wardrobe), checkedAt, expiresAt: checkedAt + ageLimit };
 }

@@ -49,7 +49,8 @@ export default async function WardrobeReview() {
             <p className="mt-1 text-sm">{hunt.description}</p>
             <div className="flex flex-wrap gap-x-4">
               <a className="inline-flex min-h-11 items-center text-sm underline" href={hunt.source}>Open reference archive</a>
-              <a className="inline-flex min-h-11 items-center text-sm underline" href={hunt.reference.url}>Open mannequin photo</a>
+              <a className="inline-flex min-h-11 items-center text-sm underline" href={hunt.reference.url}>View garment photo</a>
+              {"labelUrl" in hunt.reference ? <a className="inline-flex min-h-11 items-center text-sm underline" href={hunt.reference.labelUrl}>View label photo</a> : null}
             </div>
             {row ? <p className="mb-3 text-sm">eBay keyword searches {row.result.ebayKeywordRuns}/{hunt.ebay.length} · photo search {row.result.ebayPhotoRuns}/1 · Shopify {row.result.shopify}</p> : null}
             {row?.result.candidates.length ? <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

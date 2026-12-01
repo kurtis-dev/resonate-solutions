@@ -360,7 +360,7 @@ export async function searchSeamsEbayWardrobe(hunt: WardrobeHunt, photo: Promise
   const confirmedIds = new Set(approved.flatMap((result) => result.status === "fulfilled"
     ? result.value.map((item) => item.legacyItemId ?? item.itemWebUrl?.match(/\/(\d+)(?:[?#]|$)/)?.[1]) : []));
   if (byPhoto.status === "rejected") console.warn("Seams wardrobe photo search", hunt.id, String(byPhoto.reason));
-  const listings = [...approved, byPhoto, ...keywords].flatMap((result) => result.status === "fulfilled" ? result.value : [])
+  const listings = [...approved, ...keywords, byPhoto].flatMap((result) => result.status === "fulfilled" ? result.value : [])
     .flatMap((raw) => {
       const item = mapItem(raw, now);
       if (!item || item.priceCents == null || (approvedIds.includes(item.externalId) && !confirmedIds.has(item.externalId))) return [];

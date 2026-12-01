@@ -93,8 +93,8 @@ export async function refreshWardrobeWatch() {
       void cropped.catch(() => {});
       const [ebay, shopify, rows] = await Promise.all([
         searchSeamsEbayWardrobe(hunt, cropped, approvedEbayIds, now).catch(() => ({ keywordRuns: 0, photoRuns: 0, listings: [] })),
-        searchShopifyCatalog({ department: "women", shirtSizes: [], pantsSizes: [], shirtBudget: null, pantsBudget: null, matchingOnly: false },
-          hunt.shop).catch(() => ({ status: "unavailable", listings: [] })),
+        searchShopifyCatalog({ department: hunt.department, shirtSizes: [], pantsSizes: [], shirtBudget: null, pantsBudget: null, matchingOnly: false },
+          hunt.shop, undefined, hunt.scope, { wardrobe: true }).catch(() => ({ status: "unavailable", listings: [] })),
         catalog,
       ]);
       const shopItems = shopify.listings.map((item) => ({ ...item, catalogCheckedAt: new Date(now).toISOString() }));
