@@ -66,7 +66,8 @@ export const wardrobeHunts = [
   {
     id: "chris-stevens-vest", name: "Chris Stevens", context: "Northern Exposure · Production wardrobe",
     garment: "Carhartt tan canvas vest",
-    description: "Tan canvas with cream pile lining, a deep V-neck, zip front, horizontal chest seam and angled welt pockets. The archive label confirms Carhartt. The style number is unconfirmed.",
+    description: "The wardrobe vest matches the brown Carhartt 6SV in its chest seam, angled inset pockets, cream pile lining and extended back hem. The archive photo shows the Carhartt label. The model is identified by comparison with tagged examples and a 1992 catalog.",
+    catalogSource: "https://archive.lib.msu.edu/DMC/MFN/1992/1992-fall.pdf#page=9",
     source: "https://iconsofpopculture.com/lots/northern-exposure-chris-stevens-john-corbett-vest-a16-251",
     reference: {
       url: "https://iconsofpopculture.com/assets/img/lot-photos/16/251-1.jpg", crop: [0.12, 0.25, 0.85, 0.81],
@@ -160,3 +161,20 @@ export const wardrobeArchive = [
 ] as const;
 
 export type WardrobeHunt = (typeof wardrobeHunts)[number];
+
+const reviewedCarharttListing = {
+  hunt: "chris-stevens-vest",
+  title: "Carhartt 6SV pile-lined duck vest · Brown · Large",
+  url: "https://www.mercari.com/us/item/m94000541313/",
+  imageUrl: "https://u-mercari-images.mercdn.net/photos/m94000541313_1.jpg?width=768&quality=75&_=1728670799",
+  priceCents: 3087,
+  shippingCents: 999,
+  buyerProtectionCents: 147,
+  checkedAt: "2026-12-01T04:34:55Z",
+} as const;
+
+export function recentManualWardrobeMatch(hunt: WardrobeHunt["id"], now: number) {
+  const checked = Date.parse(reviewedCarharttListing.checkedAt);
+  return hunt === reviewedCarharttListing.hunt && now >= checked && now < checked + 6 * 3_600_000
+    ? reviewedCarharttListing : null;
+}

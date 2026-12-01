@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { after } from "next/server";
 import { seamsPath } from "@/lib/seams/paths";
-import { wardrobeArchive, wardrobeHunts } from "@/lib/seams/wardrobe";
+import { recentManualWardrobeMatch, wardrobeArchive, wardrobeHunts } from "@/lib/seams/wardrobe";
 import { readWardrobeWatch, refreshWardrobeWatch } from "@/lib/seams/wardrobe-watch";
 import "../../fieldwear/scout.css";
 import "../storefront.css";
@@ -15,8 +15,11 @@ const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "U
 
 export default async function AsSeenOn() {
   const rows = await readWardrobeWatch().catch(() => []);
+  // This dynamic server page evaluates marketplace availability once per request.
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
   if (process.env.VERCEL_ENV === "production" && wardrobeHunts.some((hunt) =>
-    !rows.some((row) => row.hunt === hunt.id && Date.now() - Date.parse(row.checked_at) < 6 * 3_600_000))) {
+    !rows.some((row) => row.hunt === hunt.id && now - Date.parse(row.checked_at) < 6 * 3_600_000))) {
     after(async () => { await refreshWardrobeWatch().catch(() => console.error("Seams wardrobe refresh unavailable")); });
   }
 
@@ -34,7 +37,9 @@ export default async function AsSeenOn() {
           <h2 id="wardrobe-watch" className="mb-3 text-xl font-bold">Wardrobe watch</h2>
           <div className="grid gap-4 md:grid-cols-2">
             {wardrobeHunts.map((look) => {
-              const matches = rows.find((row) => row.hunt === look.id)?.approved ?? [];
+              const approved = rows.find((row) => row.hunt === look.id)?.approved ?? [];
+              const manual = recentManualWardrobeMatch(look.id, now);
+              const matches = manual ? [manual, ...approved.filter((item) => item.url !== manual.url)] : approved;
               return (
                 <article key={look.id} className="flex flex-col border border-[var(--line)] bg-[var(--paper)] p-5">
                   <p className="text-sm font-semibold text-[var(--accent)]">{look.context}</p>
@@ -49,11 +54,16 @@ export default async function AsSeenOn() {
                         <p className="text-sm">{dollars.format((item.priceCents ?? 0) / 100)}</p>
                         <p className="text-xs text-[var(--muted-ink)]">{item.shippingCents == null ? "Check shipping with seller"
                           : item.shippingCents === 0 ? "Free shipping" : "+ " + dollars.format(item.shippingCents / 100) + " shipping"}</p>
-                        <a className="inline-flex min-h-11 items-center text-sm font-semibold underline" href={item.url}>Shop verified match</a>
+                        {"buyerProtectionCents" in item && <p className="text-xs text-[var(--muted-ink)]">+ {dollars.format(item.buyerProtectionCents / 100)} buyer protection</p>}
+                        <a className="inline-flex min-h-11 items-center text-sm font-semibold underline" href={item.url}>
+                          {"checkedAt" in item ? "Shop on Mercari" : "Shop verified match"}
+                        </a>
+                        {"checkedAt" in item && <p className="text-xs text-[var(--muted-ink)]">Availability checked manually</p>}
                       </div>
                     </li>
                   ))}</ul> : <p className="border-t border-[var(--line)] pt-3 text-xs font-semibold text-[var(--muted-ink)]">No verified listing for sale</p>}
                   <a className="mt-auto inline-flex min-h-11 items-center text-sm text-[var(--accent)] underline underline-offset-4" href={look.source}>View archive photos</a>
+                  {"catalogSource" in look && <a className="inline-flex min-h-11 items-center text-sm text-[var(--accent)] underline underline-offset-4" href={look.catalogSource}>See the 1992 catalog entry</a>}
                 </article>
               );
             })}
