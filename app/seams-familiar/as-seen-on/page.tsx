@@ -31,13 +31,14 @@ export default async function AsSeenOn() {
         <h1 className="mt-5 text-2xl font-bold">As Seen On</h1>
         <p className="mb-5 mt-2 max-w-xl text-sm leading-relaxed text-[var(--muted-ink)]">Documented pieces from TV, the stage, and off camera. Every shopping link is verified against the model and colorway.</p>
         <section aria-labelledby="wardrobe-watch" className="mb-8">
-          <h2 id="wardrobe-watch" className="mb-3 text-xl font-bold">Friends wardrobe watch</h2>
+          <h2 id="wardrobe-watch" className="mb-3 text-xl font-bold">Wardrobe watch</h2>
           <div className="grid gap-4 md:grid-cols-2">
             {wardrobeHunts.map((look) => {
               const matches = rows.find((row) => row.hunt === look.id)?.approved ?? [];
               return (
                 <article key={look.id} className="flex flex-col border border-[var(--line)] bg-[var(--paper)] p-5">
-                  <p className="text-sm font-semibold text-[var(--accent)]">{look.name} · {look.context.replace(/^Friends · /, "")}</p>
+                  <p className="text-sm font-semibold text-[var(--accent)]">{look.context}</p>
+                  <p className="mt-2 text-sm font-semibold">{look.name}</p>
                   <h3 className="mt-2 text-lg font-bold">{look.garment}</h3>
                   <p className="mb-4 mt-2 text-sm leading-relaxed">{look.description}</p>
                   {matches.length ? <ul className="mb-2 grid gap-3">{matches.map((item) => (

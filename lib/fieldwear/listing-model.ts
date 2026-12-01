@@ -178,8 +178,9 @@ export function stableListingId(source: MarketplaceSource, url: string) {
   return Math.abs(hash >>> 0).toString(36);
 }
 
-export function classifyGarment(input: Pick<ListingInput, "title" | "description" | "size">): GarmentKind {
+export function classifyGarment(input: Pick<ListingInput, "title" | "description" | "size">, { includeVests = false } = {}): GarmentKind {
   const text = `${input.title} ${input.description ?? ""} ${input.size ?? ""}`;
+  if (includeVests && /\b(?:vest|gilet)\b/i.test(input.title)) return "outerwear";
   if (/\b(?:skirt|kilt)\b/i.test(input.title)) return "skirt";
   if (/\bdress(?:es)?\b/i.test(input.title) && !/\bdress[- ](?:shirts?|pants?|trousers?|slacks?|blouses?)\b/i.test(input.title)) return "dress";
   if (casualTopStyle(input.title)) return "shirt";

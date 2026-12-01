@@ -43,7 +43,8 @@ export async function readWardrobeWatch() {
 }
 
 function plausibleCandidate(item: WardrobeListing, hunt: WardrobeHunt) {
-  if (classifyGarment(item) !== hunt.scope || hunt.exclude.test(item.title)) return false;
+  if (classifyGarment(item, { includeVests: true }) !== hunt.scope || hunt.exclude.test(item.title)) return false;
+  if ("garmentTerm" in hunt && !hunt.garmentTerm.test(item.title)) return false;
   return hunt.brand.test(item.title + " " + (item.description ?? ""));
 }
 

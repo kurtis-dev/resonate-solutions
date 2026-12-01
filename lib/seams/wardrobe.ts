@@ -52,6 +52,31 @@ export const wardrobeHunts = [
     ebay: ['"Autumn Cashmere" polo sweater', '"Autumn Cashmere" (teal,green,blue) (collared,polo)'],
     shop: "Autumn Cashmere teal long sleeve polo sweater two button",
   },
+  {
+    id: "al-borland-plaid", name: "Al Borland", context: "Home Improvement · Season 2 · The Haunting of Taylor House",
+    garment: "Lands’ End red-and-brown plaid shirt",
+    description: "Propstore identifies a cotton long-sleeve Lands’ End shirt. The archive photo shows broad cream bands, narrow red lines and dark olive-brown blocks in the plaid.",
+    source: "https://propstoreauction.com/lot-details/index/catalog/475/lot/161945/194-Al-Borland-s-Richard-Karn-Costume-with-Hardware-Expo-Badge-and-Autographed-Shooting-Script-HOME-IMPROVEMENT-1991-1999",
+    reference: { url: "https://propstoreauction.com/images/lot/7237/723727_xl.jpg?ts=1747421771", crop: [0.24, 0.085, 0.575, 0.495] },
+    department: "men", category: "57990", scope: "shirt", brand: /\blands['’]?\s+end\b/i,
+    exclude: /\b(?:short[- ]sleeve|reproduction|replica)\b/i,
+    ebay: ['("Lands End","Lands\' End") red brown plaid shirt', '("Lands End","Lands\' End") (red,burgundy) (olive,brown,tan) plaid cotton', '"Lands End" red plaid button down shirt'],
+    shop: "Lands End red cream brown olive cotton plaid button down shirt",
+  },
+  {
+    id: "chris-stevens-vest", name: "Chris Stevens", context: "Northern Exposure · Production wardrobe",
+    garment: "Carhartt tan canvas vest",
+    description: "Tan canvas with cream pile lining, a deep V-neck, zip front, horizontal chest seam and angled welt pockets. The archive label confirms Carhartt. The style number is unconfirmed.",
+    source: "https://iconsofpopculture.com/lots/northern-exposure-chris-stevens-john-corbett-vest-a16-251",
+    reference: {
+      url: "https://iconsofpopculture.com/assets/img/lot-photos/16/251-1.jpg", crop: [0.12, 0.25, 0.85, 0.81],
+      labelUrl: "https://iconsofpopculture.com/assets/img/lot-photos/16/251-3.jpg",
+    },
+    department: "men", category: "57988", scope: "outerwear", brand: /\bcarhartt\b/i, garmentTerm: /\b(?:vest|gilet)\b/i,
+    exclude: /\b(?:quilt(?:ed)?|mock[- ]neck|hooded|denim|v01|v33|104277|reproduction|replica)\b/i,
+    ebay: ['Carhartt (6SV,6SVT,"V03 BRN") vest', 'Carhartt (tan,brown) (sherpa,pile) (duck,canvas) vest', 'Carhartt ("V-neck",western) lined vest'],
+    shop: "Carhartt 6SV tan duck canvas cream pile V-neck zip vest",
+  },
 ] as const;
 
 export const wardrobeArchive = [

@@ -60,7 +60,7 @@ function catalogListings(products: CatalogProduct[], preferences: ScoutPreferenc
     const title = product.title?.trim();
     const description = shopSellerNotes(product.description?.plain);
     if (!title) continue;
-    const garmentKind = classifyGarment({ title, description });
+    const garmentKind = classifyGarment({ title, description }, { includeVests: wardrobe });
     const womenswear = preferences.department === "women";
     if (garmentKind === "unknown" || (scope ? scope !== "all" && garmentKind !== scope : !womenswear && garmentKind !== "pants")) continue;
     if (womenswear && departmentMatch({ title, garmentKind }, "women") < 2 && departmentMatch({ title, garmentKind }, "unisex") < 2) continue;
