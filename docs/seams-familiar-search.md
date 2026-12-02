@@ -10,7 +10,7 @@ The database records brand aliases, separate eBay query strings, country or terr
 
 | Surface | Search source and entry point |
 | --- | --- |
-| Seams Familiar catalog and daily refresh | [Catalog refresh and ranking](../lib/seams/catalog.ts) runs the eBay brand and casual-top lanes in [live-search.ts](../lib/fieldwear/live-search.ts) and appends the origin searches from the database. It also pulls Goodwill on eBay, connected shops and Etsy when authorized. |
+| Seams Familiar catalog and daily refresh | [Catalog refresh](../lib/seams/catalog.ts) runs the eBay brand and casual-top lanes in [live-search.ts](../lib/fieldwear/live-search.ts) and appends the origin searches from the database. It also pulls Goodwill on eBay, connected shops, the Shopify pants pilot, and Etsy when authorized. |
 | Public catalog search | [Storefront page](../app/seams-familiar/page.tsx) searches the refreshed catalog for the shopper’s terms. It can match seller-reported manufacture origin. [Shopify catalog](../lib/fieldwear/shopify-catalog.ts) also searches on demand through the combined catalog. |
 | Tour Tees | eBay concert and festival lanes in [live-search.ts](../lib/fieldwear/live-search.ts). [Tour rules](../lib/seams/tour-shirts.ts) check seller claims about era and reproductions. |
 | Field shirts under $35 | [Sleeve search rules](../lib/fieldwear/sleeve-search.ts) combine generic construction terms, alternate categories, and two views of the approved Browning. eBay image search and keyword search run in [live-search.ts](../lib/fieldwear/live-search.ts). The page requires a quoted item and shipping total below $35 before tax. Signed-in shoppers use their saved shirt sizes. The default includes TXL / XL Tall and 2XL. |
@@ -18,6 +18,8 @@ The database records brand aliases, separate eBay query strings, country or terr
 | Other shops and Goodwill | [Marketplace directory](../lib/fieldwear/marketplace-directory.ts) and [inventory adapters](../lib/fieldwear/inventory-sources.ts) define shop coverage and intake checks. |
 
 The eBay query groups use garment, brand, label, model, and material terms. Scan the garment without an origin term alongside more specific origin and style queries. The origin queries use the Browse API description filter and existing used condition, availability, and U.S. delivery checks. They do not require the term “vintage.” Each origin query has a bounded result depth. The refresh samples eBay detail responses across queries for seller-reported origin, year, availability, and photos. Listings may appear in multiple searches and are deduplicated by marketplace ID.
+
+The daily Shopify pants pilot searches work trousers, jeans, canvas and fatigues, plus targeted model and construction terms. It sends no shopper size or price cap and does not require “vintage.” The catalog accepts available secondhand listings that ship to the U.S., have a photo, price and exact product link, and meet the pants admission rule. Strong undated pieces stay in All decades. The storefront defaults to recently added and offers size and price sorting. A partial source refresh retains previously observed listings until they reach the catalog’s age limit.
 
 ## How to use the evidence
 

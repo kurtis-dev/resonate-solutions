@@ -1,4 +1,4 @@
-import { isSturdyShopGarment, shopSellerNotes, shopSize } from "./inventory-sources";
+import { isSturdyShopGarment, shopSellerNotes, shopSize, type SourceResult } from "./inventory-sources";
 import { classifyGarment, type GarmentKind, type ListingInput } from "./listing-model";
 import { departmentMatch, matchesScoutFit, type ScoutPreferences } from "./preferences";
 import { vintageSignals } from "./vintage-signals";
@@ -20,6 +20,12 @@ const publicLanes: Record<ShopifyGarmentScope, string[]> = {
   dress: ["cotton denim dress", "cotton button front dress"],
   skirt: ["wool tartan skirt", "cotton denim midi skirt"],
 };
+const dailyPantsLanes = [
+  "work pants trousers", "denim jeans", "military surplus utility pants", "canvas duck carpenter pants",
+  "double knee painter pants", "cotton twill work trousers", "straight leg denim jeans",
+  "OG-107 cotton sateen fatigue pants", "Carhartt B01 B11 B136 work pants", "Dickies 1939 874 work pants",
+  "Levi's 501 505 Wrangler 13MWZ Lee Riders jeans", "Key Imperial Round House Stan Ray painter pants",
+];
 type CatalogVariant = {
   id?: string;
   title?: string;
@@ -54,6 +60,17 @@ function normalizeSize(value: string) {
     .replace(/\b(\d{2})\s*W[-\s]+(\d{2})\s*L\b/gi, "$1x$2");
 }
 
+const durablePantStyle = /\b(?:canvas|duck|double[- ]knee|reinforced knees|heavy[- ]?weight|sateen|herringbone|moleskin|ripstop|wool whipcord|(?:cotton|wool) twill|carpenter|fatigues?|og[- ]?107|painter (?:pants|trousers)|(?:straight[- ]leg|bootcut|rigid|selvedge|selvage|work) (?:denim|jeans))\b/i;
+const lightOrTrendStyle = /\b(?:light[- ]?weight|thin fabric|fast fashion|athleisure|activewear|faux denim|denim[- ]print|jeggings|yoga pants|costume|(?:retro|vintage)[- ]inspired|(?:1980s|1990s|80s|90s)[- ](?:style|inspired))\b/i;
+
+export function belongsInSeamsShopifyPants(title: string, description: string) {
+  const evidence = vintageSignals({ title, description });
+  const text = title + "\n" + description;
+  return !evidence.isModern && (evidence.period >= 0 || evidence.sturdy2000s)
+    && !lightOrTrendStyle.test(text) && isSturdyShopGarment(title, description, "pants")
+    && (evidence.period > 0 || durablePantStyle.test(text) || Boolean(evidence.constructionNote));
+}
+
 function catalogListings(products: CatalogProduct[], preferences: ScoutPreferences, scope?: ShopifyGarmentScope, wardrobe = false) {
   const unique = new Map<string, ListingInput>();
   for (const product of products) {
@@ -66,7 +83,7 @@ function catalogListings(products: CatalogProduct[], preferences: ScoutPreferenc
     if (womenswear && departmentMatch({ title, garmentKind }, "women") < 2 && departmentMatch({ title, garmentKind }, "unisex") < 2) continue;
     if (!wardrobe) {
       const quality = vintageSignals({ title, description });
-      if (garmentKind === "pants" ? !isSturdyShopGarment(title, description, "pants") : (quality.build < 0 || (quality.build <= 0 && quality.period <= 0))) continue;
+      if (garmentKind === "pants" ? !belongsInSeamsShopifyPants(title, description) : (quality.build < 0 || (quality.build <= 0 && quality.period <= 0))) continue;
       if (scope && casualTopStyle(title) && !isQualityCasualTop({ title, description })) continue;
     }
     const budget = garmentKind === "pants" || garmentKind === "skirt" ? preferences.pantsBudget : preferences.shirtBudget;
@@ -93,13 +110,14 @@ function catalogListings(products: CatalogProduct[], preferences: ScoutPreferenc
       if ((!scope && !womenswear && !fit.size?.includes("x")) || !matchesScoutFit({ title, size: fit.size, sizeBasis: fit.sizeBasis, garmentKind }, preferences)) continue;
       const seller = variant.seller?.name?.trim() || url.hostname.replace(/^www\./, "");
       const condition = description.match(/^(?:condition|flaws)\s*:\s*(.+)$/im)?.[1] || option(/^condition$/i) || "Secondhand";
-      unique.set(url.hostname + url.pathname, {
+      unique.set(url.hostname.replace(/^www\./, "") + url.pathname.replace(/\/$/, ""), {
         source: "shopifycatalog", externalId: id, title, description, size: fit.size, sizeBasis: fit.sizeBasis,
         imageUrl, imageUrls, url: url.href, priceCents: price, seller, condition,
         color: option(/^colou?r$/i) || description.match(/^colou?r\s*:\s*([^\n.]{2,35})$/im)?.[1],
       });
     }
   }
+  if (scope === "pants") return Array.from(unique.values());
   return Array.from(unique.values()).sort((a, b) => {
     const left = vintageSignals(a);
     const right = vintageSignals(b);
@@ -107,12 +125,12 @@ function catalogListings(products: CatalogProduct[], preferences: ScoutPreferenc
   });
 }
 
-export async function searchShopifyCatalog(preferences: ScoutPreferences, keywords: string, profile = profileUrl, scope?: ShopifyGarmentScope, { wardrobe = false } = {}) {
+export async function searchShopifyCatalog(preferences: ScoutPreferences, keywords: string, profile = profileUrl, scope?: ShopifyGarmentScope, { wardrobe = false, dailyPants = false } = {}) {
   const sizes = (scope === "all" ? [] : scope && scope !== "pants" && scope !== "skirt" ? preferences.shirtSizes : preferences.pantsSizes).slice(0, 6);
   const department = { any: "", men: "men's", women: "women's", unisex: "unisex" }[preferences.department];
   const womenswear = preferences.department === "women";
   const terms = keywords.replace(/\bvintage\b/gi, "").trim();
-  const lanes = wardrobe && terms ? [terms] : scope ? (terms ? [terms, ...publicLanes[scope].slice(0, 3).map((lane) => `${terms} ${lane}`)] : publicLanes[scope])
+  const lanes = dailyPants ? dailyPantsLanes : wardrobe && terms ? [terms] : scope ? (terms ? [terms, ...publicLanes[scope].slice(0, 3).map((lane) => `${terms} ${lane}`)] : publicLanes[scope])
     : terms ? [womenswear ? terms : terms + " work pants"] : womenswear ? [
     "cotton denim chore jacket", "wool Pendleton plaid skirt", "cotton denim shirt dress",
     "cotton chambray blouse", "wool cardigan 1990s", "high rise straight denim jeans", "duck canvas carpenter pants",
@@ -172,11 +190,31 @@ export async function searchShopifyCatalog(preferences: ScoutPreferences, keywor
     };
     const first = await fetchPage();
     const cursor = first.pagination?.has_next_page && first.pagination.cursor;
-    const second = cursor && index < 3 ? await fetchPage(cursor).catch(() => null) : undefined;
-    return { products: [...first.products, ...(second?.products ?? [])], partial: second === null };
+    let pageError: string | undefined;
+    const second = cursor && index < 3 ? await fetchPage(cursor).catch((error: unknown) => {
+      pageError = error instanceof Error ? error.message : String(error);
+      return null;
+    }) : undefined;
+    return { products: [...first.products, ...(second?.products ?? [])], partial: second === null, pageError };
   }));
   const products = results.flatMap((result) => result.status === "fulfilled" ? result.value.products : []);
   const status: "searched" | "partial" | "unavailable" = results.every((result) => result.status === "rejected") ? "unavailable"
     : results.some((result) => result.status === "rejected" || result.value.partial) ? "partial" : "searched";
-  return { status, listings: catalogListings(products, preferences, scope, wardrobe), checkedAt, expiresAt: checkedAt + ageLimit };
+  if (dailyPants && status !== "searched") {
+    const errors = results.flatMap((result, index) => {
+      const error = result.status === "rejected" ? result.reason : result.value.pageError;
+      return error ? [{ lane: lanes[index], error: error instanceof Error ? error.message : String(error) }] : [];
+    });
+    console.warn("Seams Shopify pants lanes incomplete", JSON.stringify({ department: preferences.department, errors }));
+  }
+  return { status, listings: catalogListings(products, preferences, scope, wardrobe), candidates: products.length, checkedAt, expiresAt: checkedAt + ageLimit };
+}
+
+export async function searchDailyShopifyPants(preferences: ScoutPreferences, now: number): Promise<SourceResult> {
+  const result = await searchShopifyCatalog(preferences, "", undefined, "pants", { dailyPants: true });
+  const listings = result.listings.map((item) => ({ ...item, listedAt: new Date(now).toISOString() }));
+  console.info("Seams daily Shopify pants", JSON.stringify({
+    department: preferences.department, productsReturned: result.candidates, accepted: listings.length, status: result.status,
+  }));
+  return { status: result.status, listings };
 }

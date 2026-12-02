@@ -83,7 +83,7 @@ export function vintageSignals({ title, description, manufactureOrigin }: Pick<L
     : !isModern && !afterNineties && !conflictingDecade ? eraDecade : null;
   const sturdy2000s = decade === "y2k" && build > 0 && substantial && !light.test(shell);
   const constructionNote = construction.length ? `The listing mentions ${construction.map(({ label }) => label).join(", ")}. Check the detail photos.` : null;
-  return { decade, period, build, originBoost: isModern ? 0 : originEvidence.boost, sturdy2000s, natural, eraNote, fabricNote, constructionNote, cotton, wool, sturdyBlend: mixedFibers && substantial && !pureSynthetic && !light.test(shell), canvas: canvas.test(shell) };
+  return { decade, period, build, isModern, originBoost: isModern ? 0 : originEvidence.boost, sturdy2000s, natural, eraNote, fabricNote, constructionNote, cotton, wool, sturdyBlend: mixedFibers && substantial && !pureSynthetic && !light.test(shell), canvas: canvas.test(shell) };
 }
 
 export function listingMeasurements(description = "") {

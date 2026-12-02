@@ -461,6 +461,13 @@ function listingSizeOrder(size: string) {
   return index < 0 ? alphaSizes.length : index;
 }
 
+function compareSizeLabels(left: string, right: string) {
+  const [leftWaist, leftInseam] = left.split("x").map(Number);
+  const [rightWaist, rightInseam] = right.split("x").map(Number);
+  if (leftInseam != null && rightInseam != null) return leftWaist - rightWaist || leftInseam - rightInseam;
+  return listingSizeOrder(left) - listingSizeOrder(right) || left.localeCompare(right, undefined, { numeric: true });
+}
+
 export function FreshCatalog({ items: allItems, initialSource = "", catalogExpiresAt, shopifyUrl, womenswear = false, personalActions = true, tourShelf = false, fixedKind, showNinetiesCollection = true, compactFilters = false, filterNavigation, toolbarNavigation, pickupPanel, emptyMessage, clearSearch, initialKind = "all" }: {
   items: ListingView[]; initialSource?: string; catalogExpiresAt?: number; womenswear?: boolean; personalActions?: boolean; tourShelf?: boolean; fixedKind?: "pants"; showNinetiesCollection?: boolean;
   compactFilters?: boolean; filterNavigation?: ReactNode; toolbarNavigation?: ReactNode; pickupPanel?: ReactNode; emptyMessage?: string; clearSearch?: ReactNode;
@@ -525,7 +532,7 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   const styledItems = useMemo(() => categoryItems.filter((item) => matchesFreshType(item, garmentType)), [categoryItems, garmentType]);
   const listingSizes = useMemo(() => new Map(categoryItems.map((item) => [item, catalogSizeTokens(item)])), [categoryItems]);
   const tagSizes = useMemo(() => Array.from(new Set(styledItems.flatMap((item) => listingSizes.get(item) ?? [])))
-    .sort((a, b) => listingSizeOrder(a) - listingSizeOrder(b) || a.localeCompare(b, undefined, { numeric: true })), [styledItems, listingSizes]);
+    .sort(compareSizeLabels), [styledItems, listingSizes]);
   const sizeFilters = useMemo(() => selectedSizes.filter((size) => shopifyUrl || tagSizes.includes(size)), [selectedSizes, shopifyUrl, tagSizes]);
   const availableSizes = Array.from(new Set([...tagSizes, ...sizeFilters]));
   const hasVintageShops = marketplaces.some(isVintageShop);
@@ -550,6 +557,14 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
     }
     const filtered = colors.length ? base.filter((item) => item.colors.some((color) => colors.includes(color))) : base;
     if (order === "oldest-garment") filtered.sort((a, b) => b.vintage.period - a.vintage.period);
+    if (order === "size") {
+      const size = (item: ListingView) => listingSizes.get(item)?.[0];
+      filtered.sort((a, b) => {
+        const left = size(a);
+        const right = size(b);
+        return left && right ? compareSizeLabels(left, right) : Number(!left) - Number(!right);
+      });
+    }
     if (order === "low" || order === "high") filtered.sort((a, b) => {
       const left = refinedFilters ? catalogPrice(a, includesShipping) : priceForSort(a);
       const right = refinedFilters ? catalogPrice(b, includesShipping) : priceForSort(b);
@@ -640,8 +655,9 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   const eraOptions = [["pre-1999", "Pre-1999 clues"], ["1990s", "1990s, year open"], ["undated", "Undated"]] as const;
   const fabricOptions = [["either", "Cotton or wool"], ["cotton", "Cotton"], ["wool", "Wool"], ["pure", "100% cotton or wool"], ["blend", "Sturdy blends"]] as const;
   const sortChoices = [
-    ["relevance", "Best match", ""],
-    ["oldest-garment", "Older garment clues", "Older first"],
+    ["relevance", shopifyUrl ? "Recently added" : "Best match", ""],
+    ...(shopifyUrl ? [] : [["oldest-garment", "Older garment clues", "Older first"]] as const),
+    ["size", "Size, small to large", "Size: small to large"],
     ["low", `${includesShipping ? "Price + shipping" : "Item price"}, low to high`, "Price: low to high"],
     ["high", `${includesShipping ? "Price + shipping" : "Item price"}, high to low`, "Price: high to low"],
   ] as const;

@@ -76,7 +76,7 @@ export default async function DailyFinds({ searchParams }: { searchParams: Promi
             {cards.length ? <FreshCatalog items={cards} personalActions={false} womenswear toolbarNavigation={<></>} /> : <p>No available listings from this run are in the catalog.</p>}
           </>
         )}
-        {!origin ? <p className="mt-5 text-sm text-[var(--muted-ink)]">Shopify Global Catalog results update on demand in the full catalog.</p> : null}
+        {!origin ? <p className="mt-5 text-sm text-[var(--muted-ink)]">The daily refresh includes Shopify pants. Other Shopify categories update through catalog search.</p> : null}
       </div>
     </main>
   );
