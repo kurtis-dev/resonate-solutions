@@ -6,7 +6,6 @@ import { searchGoodwillEbay, searchSeamsEbayBrands, searchSeamsEbayTourShirts } 
 import { vintageSignals } from "@/lib/fieldwear/vintage-signals";
 import { garmentBrandSearchAliases } from "@/lib/fieldwear/garment-origins";
 import { casualTopStyle, isQualityCasualTop } from "@/lib/fieldwear/casual-tops";
-import { searchDailyShopifyPants } from "@/lib/fieldwear/shopify-catalog";
 import { initializeSeams, seamsSql, type MemberSettings } from "./members";
 
 const departments = ["men", "women", "tour"] as const;
@@ -19,7 +18,7 @@ export const interestLabels = {
 const sourceKey = (listing: Pick<LiveListing, "source" | "externalId">) => `${listing.source}:${listing.externalId}`;
 export { sourceKey as seamsListingKey };
 const maxUnverifiedAge = 36 * 60 * 60 * 1000;
-const catalogRulesVersion = 10;
+const catalogRulesVersion = 11;
 const observationKey = (item: LiveListing) => item.source === "ebay"
   ? item.seller === "Goodwill on eBay" ? "ebay-goodwill" : "ebay-brands"
   : item.source;
@@ -38,19 +37,20 @@ async function refreshDepartment(department: Department, force: boolean, now: nu
   if (!lease) return null;
 
   const observedAt = new Date(now).toISOString();
-  const previous = lease.listings ?? [];
+  // Global Catalog inventory is live-only. Drop any rows from the initial pilot.
+  const previous = (lease.listings ?? []).filter((item) => item.source !== "shopifycatalog");
   const previousById = new Map(previous.map((item) => [sourceKey(item), item]));
   const preferences: ScoutPreferences = { department: department === "tour" ? "any" : department, shirtSizes: [], pantsSizes: [], shirtBudget: null, pantsBudget: null, matchingOnly: false };
-  const firstShopifyPull = !previous.some((item) => item.catalogRulesVersion === catalogRulesVersion);
   try {
     const shops = department === "tour" ? tourShops : vintageShops;
     const lookups = [
-      ...shops.map((shop) => ({ name: shop.source, run: searchVintageShop(shop, preferences, "", { start: 0, now }, { tour: department === "tour", includePickupOnly: true, casualTops: true }) })),
+      ...shops.map((shop) => ({ name: shop.source, run: searchVintageShop(shop, preferences, "", { start: 0, now }, {
+        tour: department === "tour", includePickupOnly: true, casualTops: true, seamsPants: true,
+      }) })),
       ...(department === "tour" ? [{ name: "ebay-brands", run: searchSeamsEbayTourShirts() }] : [
         { name: "ebay-goodwill", run: searchGoodwillEbay(department) },
         { name: "ebay-brands", run: searchSeamsEbayBrands(department, previous.filter((item) => isVintageShop(item.source))) },
         { name: "etsy", run: searchEtsy(preferences, "", { start: 0, now }, { casualTops: true }) },
-        ...(force || firstShopifyPull ? [{ name: "shopifycatalog", run: searchDailyShopifyPants(preferences, now) }] : []),
       ]),
     ];
     const results = await Promise.allSettled(lookups.map(({ run }) => run));
@@ -81,8 +81,7 @@ async function refreshDepartment(department: Department, force: boolean, now: nu
         const firstSeen = earlier ? earlier.catalogFirstSeenAt ?? lease.checked_at ?? observedAt : observedAt;
         const existing = listings.get(id);
         if (existing?.seller === "Goodwill on eBay") continue;
-        listings.set(id, { ...item, listedAt: item.source === "shopifycatalog" ? earlier?.listedAt ?? item.listedAt : item.listedAt,
-          catalogFirstSeenAt: firstSeen, catalogCheckedAt: observedAt, catalogRulesVersion });
+        listings.set(id, { ...item, catalogFirstSeenAt: firstSeen, catalogCheckedAt: observedAt, catalogRulesVersion });
       }
     }
     if (!observedAnySource) return { count: 0, added: 0, feeds };
@@ -160,6 +159,7 @@ export function matchSeamsCatalog(catalog: CatalogRow[], settings: MemberSetting
       const kind = classifyGarment(item);
       if (kind === "unknown" || (item.endsAt && Date.parse(item.endsAt) <= now)
         || (item.catalogCheckedAt && now - Date.parse(item.catalogCheckedAt) > maxUnverifiedAge)) continue;
+      if (item.source === "shopifycatalog") continue;
       if (tourRow && tour === "include" && !departmentMatch({ title: item.title, garmentKind: kind }, settings.department)) continue;
       if (!sizeMatch({ ...item, garmentKind: kind }, fitPreferences)) continue;
       if (item.priceCents == null || (settings.budget != null && item.priceCents + (item.shippingCents ?? 0) > Math.round(settings.budget * 100))) continue;
@@ -211,13 +211,7 @@ export function originOnlyListings(catalog: CatalogRow[], settings: MemberSettin
     && !ordinaryKeys.has(sourceKey(item)) && !/\blot of \d+\b/i.test(item.title));
 }
 
-export function previewSeamsCatalog(items: LiveListing[], includeHighlights: boolean, tourKeys?: ReadonlySet<string>): LiveListing[] {
-  // Keep the full pants pilot available to size and price filters, including later pages.
-  const shopifyPants = items.filter((item) => item.source === "shopifycatalog");
-  if (shopifyPants.length) {
-    const existing = new Set(previewSeamsCatalog(items.filter((item) => item.source !== "shopifycatalog"), includeHighlights, tourKeys));
-    return items.filter((item) => item.source === "shopifycatalog" || existing.has(item));
-  }
+export function previewSeamsCatalog(items: LiveListing[], includeHighlights: boolean, tourKeys?: ReadonlySet<string>) {
   const previewSize = 288;
   const preview = items.slice(0, previewSize);
   if (items.length <= previewSize || (!includeHighlights && !tourKeys?.size)) return preview;

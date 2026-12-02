@@ -536,6 +536,7 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   const sizeFilters = useMemo(() => selectedSizes.filter((size) => shopifyUrl || tagSizes.includes(size)), [selectedSizes, shopifyUrl, tagSizes]);
   const availableSizes = Array.from(new Set([...tagSizes, ...sizeFilters]));
   const hasVintageShops = marketplaces.some(isVintageShop);
+  const sortIncludesShipping = includesShipping && !(shopifyUrl && kind === "pants");
   const { results, colorCounts } = useMemo(() => {
     const shownUrls = new Set<string>();
     const base = styledItems.filter((item) => {
@@ -566,14 +567,14 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
       });
     }
     if (order === "low" || order === "high") filtered.sort((a, b) => {
-      const left = refinedFilters ? catalogPrice(a, includesShipping) : priceForSort(a);
-      const right = refinedFilters ? catalogPrice(b, includesShipping) : priceForSort(b);
+      const left = refinedFilters ? catalogPrice(a, sortIncludesShipping) : priceForSort(a);
+      const right = refinedFilters ? catalogPrice(b, sortIncludesShipping) : priceForSort(b);
       if (left == null) return right == null ? 0 : 1;
       if (right == null) return -1;
       return order === "high" ? right - left : left - right;
     });
     return { results: filtered, colorCounts: counts };
-  }, [styledItems, listingSizes, marketplace, collection, era, fabric, sizeFilters, colors, invalidRange, min, max, order, refinedFilters, includesShipping]);
+  }, [styledItems, listingSizes, marketplace, collection, era, fabric, sizeFilters, colors, invalidRange, min, max, order, refinedFilters, includesShipping, sortIncludesShipping]);
   const lastPage = Math.max(1, Math.ceil(results.length / freshPageSize));
   const currentPage = Math.min(page, lastPage);
   const from = (currentPage - 1) * freshPageSize;
@@ -658,8 +659,8 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
     ["relevance", shopifyUrl ? "Recently added" : "Best match", ""],
     ...(shopifyUrl ? [] : [["oldest-garment", "Older garment clues", "Older first"]] as const),
     ["size", "Size, small to large", "Size: small to large"],
-    ["low", `${includesShipping ? "Price + shipping" : "Item price"}, low to high`, "Price: low to high"],
-    ["high", `${includesShipping ? "Price + shipping" : "Item price"}, high to low`, "Price: high to low"],
+    ["low", `${sortIncludesShipping ? "Price + shipping" : "Item price"}, low to high`, "Price: low to high"],
+    ["high", `${sortIncludesShipping ? "Price + shipping" : "Item price"}, high to low`, "Price: high to low"],
   ] as const;
   const sortOptions = sortChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>);
   const priceLabel = (value: string) => money(Math.round(Number(value) * 100)).replace(/\.00$/, "");

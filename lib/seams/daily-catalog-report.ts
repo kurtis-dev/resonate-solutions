@@ -1,5 +1,6 @@
 import { defaultMemberSettings, initializeSeams, seamsSql } from "./members";
 import { matchSeamsCatalog, readSeamsCatalog, refreshSeamsCatalog, seamsListingKey } from "./catalog";
+import { searchDailyShopifyPants } from "@/lib/fieldwear/shopify-catalog";
 
 type FeedStatus = "searched" | "partial" | "unavailable" | "needs-access" | "no-feed";
 export type DailyCatalogReport = {
@@ -8,6 +9,7 @@ export type DailyCatalogReport = {
   total: number;
   sources: { source: string; added: number; status: FeedStatus }[];
   listingKeys: string[];
+  shopifyPants?: Awaited<ReturnType<typeof searchDailyShopifyPants>>[];
 };
 
 const publicListings = async () => matchSeamsCatalog(await readSeamsCatalog(), defaultMemberSettings, "", false, "include");
@@ -18,7 +20,12 @@ const feedFor = (item: Awaited<ReturnType<typeof publicListings>>[number]) => it
 export async function runDailyCatalog() {
   const prior = new Set((await publicListings()).map(seamsListingKey));
   const startedAt = new Date().toISOString();
-  const refreshed = await refreshSeamsCatalog(true, Date.parse(startedAt));
+  const [refreshed, shopifyPants] = await Promise.all([
+    refreshSeamsCatalog(true, Date.parse(startedAt)),
+    Promise.all((["men", "women"] as const).map((department) =>
+      searchDailyShopifyPants({ department, shirtSizes: [], pantsSizes: [], shirtBudget: null, pantsBudget: null, matchingOnly: false })
+        .catch(() => ({ department, productsReturned: 0, accepted: 0, shops: 0, status: "unavailable" as const })))),
+  ]);
   const sources = new Map<string, DailyCatalogReport["sources"][number]>();
   for (const { feeds } of refreshed) {
     for (const feed of feeds) {
@@ -41,10 +48,11 @@ export async function runDailyCatalog() {
     total: added.length,
     sources: Array.from(sources.values()),
     listingKeys: added.map(seamsListingKey),
+    shopifyPants,
   };
   const sql = await seamsSql();
   await sql`INSERT INTO seams_daily_catalog_runs (started_at, result) VALUES (${startedAt}::timestamptz, ${JSON.stringify(report)}::jsonb)`;
-  return { completedAt: report.completedAt, ok, total: report.total, sources: report.sources };
+  return { completedAt: report.completedAt, ok, total: report.total, sources: report.sources, shopifyPants };
 }
 
 export async function readDailyCatalogReport(first = false) {

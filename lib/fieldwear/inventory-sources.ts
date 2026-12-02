@@ -107,6 +107,8 @@ const newerThanPreferred = /\b(?:2010s|2020s|(?:produced|manufactured|made|dated
 const structuralDamage = /\b(?:dry rot|broken zip(?:per)?|heavy staining|large holes?|(?:major|unrepaired) tears?|rips?|(?:missing|ripped|torn) belt loops?|belt loops? (?:missing|ripped|torn)|tear on (?:the )?back pocket|(?:torn|ripped) open)\b/i;
 const damageDenial = /\b(?:no|without)\s+(?:visible\s+)?(?:(?:(?:major|large|heavy)\s+)?(?:rips?|holes?|tears?|stains?)|flaws|damage)(?:(?:\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+)(?:(?:(?:major|large|heavy)\s+)?(?:rips?|holes?|tears?|stains?)|flaws|damage))*/gi;
 const lightweightPants = /\b(?:city flex|tactical lightweight|four[- ]way stretch|moisture[- ]wicking|slim[- ]fit\b[^\n.]{0,65}\bstretch)\b/i;
+const durablePantStyle = /\b(?:canvas|duck|double[- ]knee|reinforced knees|heavy[- ]?weight|sateen|herringbone|moleskin|ripstop|wool whipcord|(?:cotton|wool) twill|carpenter|fatigues?|og[- ]?107|painter (?:pants|trousers)|(?:straight[- ]leg|bootcut|rigid|selvedge|selvage|work) (?:denim|jeans))\b/i;
+const lightOrTrendStyle = /\b(?:light[- ]?weight|thin fabric|fast fashion|athleisure|activewear|faux denim|denim[- ]print|jeggings|yoga pants|costume|(?:retro|vintage)[- ]inspired|(?:1980s|1990s|80s|90s)[- ](?:style|inspired))\b/i;
 
 type ShopProduct = {
   id?: number;
@@ -177,7 +179,15 @@ export function isSturdyShopGarment(title: string, notes: string, kind: "shirt" 
   return quality.build > 0 || (quality.build === 0 && workwear);
 }
 
-export async function searchVintageShop(shop: Shop, preferences: ScoutPreferences, keywords: string, { now }: Window, { tour = false, includePickupOnly = false, casualTops = false } = {}): Promise<SourceResult> {
+export function belongsInSeamsShopifyPants(title: string, description: string) {
+  const evidence = vintageSignals({ title, description });
+  const text = title + "\n" + description;
+  return !evidence.isModern && (evidence.period >= 0 || evidence.sturdy2000s)
+    && !lightOrTrendStyle.test(text) && isSturdyShopGarment(title, description, "pants")
+    && (evidence.period > 0 || durablePantStyle.test(text) || Boolean(evidence.constructionNote));
+}
+
+export async function searchVintageShop(shop: Shop, preferences: ScoutPreferences, keywords: string, { now }: Window, { tour = false, includePickupOnly = false, casualTops = false, seamsPants = false } = {}): Promise<SourceResult> {
   const options: RequestInit = { cache: "no-store", signal: AbortSignal.timeout(9_000), redirect: "error" };
   const defaultCollections = preferences.department === "women" && "womensCollections" in shop ? shop.womensCollections : shop.collections;
   const collections = casualTops && "casualCollections" in shop ? [...defaultCollections, ...shop.casualCollections] : defaultCollections;
@@ -247,6 +257,8 @@ export async function searchVintageShop(shop: Shop, preferences: ScoutPreference
         if (vintageSignals({title, description}).build < 0) continue;
       } else if (casual) {
         if (!isQualityCasualTop({ title, description })) continue;
+      } else if (seamsPants && garmentKind === "pants") {
+        if (!belongsInSeamsShopifyPants(title, description)) continue;
       } else if (garmentKind === "shirt" || garmentKind === "pants") {
         if (!isSturdyShopGarment(title, description, garmentKind)) continue;
       } else if (vintageSignals({title, description}).build < 0) continue;

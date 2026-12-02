@@ -186,6 +186,9 @@ export function classifyGarment(input: Pick<ListingInput, "title" | "description
   if (casualTopStyle(input.title)) return "shirt";
   // Brand names such as Esprit Jeans can precede a jacket in the title.
   if (/\b(?:coat|parka|blazer|outerwear|jacket)\b/i.test(input.title) && !/\b(?:shirt[- ]?(?:jacket|jac)|shacket)\b/i.test(input.title)) return "outerwear";
+  // Shirt titles can include “blue jean,” and descriptions can mention coordinating pants.
+  if (/\b(?:shirts?|blouses?|cardigans?|sweaters?|overshirts?|shackets?)\b/i.test(input.title)
+    && !/\bdress[- ](?:pants?|trousers?|slacks?)\b/i.test(input.title)) return "shirt";
   if (/\b(?:pants?|jeans?|dungarees?|trousers?|carpenters?|painters?|overalls?)\b|\b(?:38|40)\s?[x×]\s?(?:32|34)\b/i.test(text)) return "pants";
   if (/\b(?:coat|parka|blazer|outerwear)\b|\bjacket\b(?![- ]?shirt)/i.test(text) && !/shirt[- ]?(?:jacket|jac)|shacket/i.test(text)) return "outerwear";
   if (/\b(?:shirts?|blouses?|cardigans?|sweaters?|flannel|chamois|overshirt|shirt[- ]?(?:jacket|jac)|shacket)\b/i.test(text)) return "shirt";

@@ -72,11 +72,17 @@ export default async function DailyFinds({ searchParams }: { searchParams: Promi
                 </li>
               ))}
             </ul>
+            {report.shopifyPants?.length ? (
+              <p className="mb-6 text-sm text-[var(--muted-ink)]">
+                Shopify pants at the time of the run. {report.shopifyPants.map(({ department, accepted, status }) =>
+                  `${department === "men" ? "Men’s" : "Women’s"}: ${status === "unavailable" ? statuses[status] : `${accepted} found${status === "partial" ? " (partial check)" : ""}`}`).join(" · ")}.
+              </p>
+            ) : null}
             <h2 className="mb-2 text-xl font-semibold">Still available from this run</h2>
             {cards.length ? <FreshCatalog items={cards} personalActions={false} womenswear toolbarNavigation={<></>} /> : <p>No available listings from this run are in the catalog.</p>}
           </>
         )}
-        {!origin ? <p className="mt-5 text-sm text-[var(--muted-ink)]">The daily refresh includes Shopify pants. Other Shopify categories update through catalog search.</p> : null}
+        {!origin ? <p className="mt-5 text-sm text-[var(--muted-ink)]">Shopify Global Catalog checks price and availability when you browse the catalog.</p> : null}
       </div>
     </main>
   );

@@ -1,4 +1,4 @@
-import { isSturdyShopGarment, shopSellerNotes, shopSize, type SourceResult } from "./inventory-sources";
+import { belongsInSeamsShopifyPants, shopSellerNotes, shopSize } from "./inventory-sources";
 import { classifyGarment, type GarmentKind, type ListingInput } from "./listing-model";
 import { departmentMatch, matchesScoutFit, type ScoutPreferences } from "./preferences";
 import { vintageSignals } from "./vintage-signals";
@@ -7,13 +7,14 @@ import { casualTopStyle, isQualityCasualTop } from "./casual-tops";
 const endpoint = "https://catalog.shopify.com/api/ucp/mcp";
 const profileUrl = "https://www.resonate.solutions/fieldwear/shopify-agent.json";
 const ageLimit = 9 * 60 * 1000;
+let nextDailyRequest = 0;
 export type ShopifyGarmentScope = Exclude<GarmentKind, "unknown"> | "all";
 const publicLanes: Record<ShopifyGarmentScope, string[]> = {
   all: ["heavy cotton pocket tee", "cotton lined work shirt", "duck canvas carpenter work pants", "heavy straight leg denim jeans",
     "wool chore jacket", "heavy wool cardigan sweater", "cotton denim button front dress", "wool tartan skirt"],
   shirt: ["plain cotton crew neck tee", "cotton V-neck tee", "single stitch pocket tee", "plain crewneck sweatshirt",
     "heavy cotton work shirt", "chamois shirt", "wool cardigan sweater", "cotton chambray blouse"],
-  pants: ["duck canvas carpenter work pants", "double knee heavy cotton work pants", "straight heavyweight denim work jeans",
+  pants: ["work pants trousers", "denim jeans", "military surplus utility pants", "duck canvas carpenter work pants", "double knee heavy cotton work pants", "straight heavyweight denim work jeans",
     "Carhartt Dickies carpenter work pants", "Wrangler Lee Riders Levi's 505 straight denim", "Key Imperial Round House Stan Ray painter pants",
     "Red Kap Ben Davis cotton twill work trousers", "cotton sateen utility fatigue pants", "Carhartt B11 B01 B136 cotton duck work pants"],
   outerwear: ["wool chore jacket", "denim trucker jacket", "heavy canvas work jacket"],
@@ -58,17 +59,6 @@ function normalizeSize(value: string) {
   return value
     .replace(/\bW(\d{2})[-\s]+L(\d{2})\b/gi, "$1x$2")
     .replace(/\b(\d{2})\s*W[-\s]+(\d{2})\s*L\b/gi, "$1x$2");
-}
-
-const durablePantStyle = /\b(?:canvas|duck|double[- ]knee|reinforced knees|heavy[- ]?weight|sateen|herringbone|moleskin|ripstop|wool whipcord|(?:cotton|wool) twill|carpenter|fatigues?|og[- ]?107|painter (?:pants|trousers)|(?:straight[- ]leg|bootcut|rigid|selvedge|selvage|work) (?:denim|jeans))\b/i;
-const lightOrTrendStyle = /\b(?:light[- ]?weight|thin fabric|fast fashion|athleisure|activewear|faux denim|denim[- ]print|jeggings|yoga pants|costume|(?:retro|vintage)[- ]inspired|(?:1980s|1990s|80s|90s)[- ](?:style|inspired))\b/i;
-
-export function belongsInSeamsShopifyPants(title: string, description: string) {
-  const evidence = vintageSignals({ title, description });
-  const text = title + "\n" + description;
-  return !evidence.isModern && (evidence.period >= 0 || evidence.sturdy2000s)
-    && !lightOrTrendStyle.test(text) && isSturdyShopGarment(title, description, "pants")
-    && (evidence.period > 0 || durablePantStyle.test(text) || Boolean(evidence.constructionNote));
 }
 
 function catalogListings(products: CatalogProduct[], preferences: ScoutPreferences, scope?: ShopifyGarmentScope, wardrobe = false) {
@@ -173,7 +163,15 @@ export async function searchShopifyCatalog(preferences: ScoutPreferences, keywor
           } },
         }),
       };
-      const send = () => fetch(endpoint, { ...request, signal: AbortSignal.timeout(8_000) });
+      const send = async () => {
+        if (dailyPants) {
+          const now = Date.now();
+          const slot = Math.max(now, nextDailyRequest);
+          nextDailyRequest = slot + 500;
+          if (slot > now) await new Promise((resolve) => setTimeout(resolve, slot - now));
+        }
+        return fetch(endpoint, { ...request, signal: AbortSignal.timeout(8_000) });
+      };
       let response = await send();
       if (response.status === 429) {
         const seconds = Number(response.headers.get("retry-after") ?? 1);
@@ -210,11 +208,12 @@ export async function searchShopifyCatalog(preferences: ScoutPreferences, keywor
   return { status, listings: catalogListings(products, preferences, scope, wardrobe), candidates: products.length, checkedAt, expiresAt: checkedAt + ageLimit };
 }
 
-export async function searchDailyShopifyPants(preferences: ScoutPreferences, now: number): Promise<SourceResult> {
+export async function searchDailyShopifyPants(preferences: ScoutPreferences) {
   const result = await searchShopifyCatalog(preferences, "", undefined, "pants", { dailyPants: true });
-  const listings = result.listings.map((item) => ({ ...item, listedAt: new Date(now).toISOString() }));
-  console.info("Seams daily Shopify pants", JSON.stringify({
-    department: preferences.department, productsReturned: result.candidates, accepted: listings.length, status: result.status,
-  }));
-  return { status: result.status, listings };
+  const summary = {
+    department: preferences.department, productsReturned: result.candidates, accepted: result.listings.length,
+    shops: new Set(result.listings.map((item) => item.seller)).size, status: result.status,
+  };
+  console.info("Seams daily Shopify pants", JSON.stringify(summary));
+  return summary;
 }
