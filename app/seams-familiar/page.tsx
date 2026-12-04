@@ -9,6 +9,7 @@ import { GarmentPicker } from "@/components/seams/garment-picker";
 import { SeamsActivity } from "@/components/seams/activity";
 import { ScoutSubmit } from "@/components/fieldwear/scout-submit";
 import { classifyGarment } from "@/lib/fieldwear/listing-model";
+import { denimSearchIntent, isDenimPants, mensDenimSizes } from "@/lib/fieldwear/denim-search";
 import { vintageSignals } from "@/lib/fieldwear/vintage-signals";
 import { pageMetadata } from "@/lib/seo";
 import { toListingView } from "@/lib/fieldwear/listing-view";
@@ -150,7 +151,10 @@ export default async function SeamsFamiliar({ searchParams }: { searchParams: Pr
   const unsubscribe = typeof params.unsubscribe === "string" && /^[a-f0-9]{64}$/.test(params.unsubscribe) ? params.unsubscribe : null;
   const member = unsubscribe ? null : await readMember();
   const savedSettings = member?.settings ?? defaultMemberSettings;
-  const department = params.department === "men" || params.department === "women" || params.department === "any" ? params.department : savedSettings.department;
+  const keywords = typeof params.q === "string" ? params.q.slice(0, 80) : "";
+  const denimIntent = denimSearchIntent(keywords);
+  const department = params.department === "men" || params.department === "women" ? params.department
+    : denimIntent?.department ?? (params.department === "any" ? "any" : savedSettings.department);
   const settings = { ...savedSettings, department };
   const garmentChoices = [
     ["all", "All garments"],
@@ -159,18 +163,20 @@ export default async function SeamsFamiliar({ searchParams }: { searchParams: Pr
     ["outerwear", "Jackets"],
     ...(department === "men" ? [] : [["skirt", "Skirts"], ["dress", "Dresses"]] as const),
   ] as const;
-  const initialKind = garmentChoices.find(([value]) => value === params.garment)?.[0] ?? "all";
+  const requestedKind = garmentChoices.find(([value]) => value === params.garment)?.[0];
+  const initialKind = requestedKind ?? (denimIntent ? "pants" : "all");
+  const denimSearch = initialKind === "pants" ? denimIntent : null;
   const decade = params.decade === "80s" || params.decade === "90s" ? params.decade : "";
   const decadeChoices = [["", "All decades"], ["80s", "80s"], ["90s", "90s"]] as const;
-  const keywords = typeof params.q === "string" ? params.q.slice(0, 80) : "";
   const showCatalog = !unsubscribe && !params.access;
   const catalog = showCatalog ? await readSeamsCatalog().catch(() => []) : [];
   if (showCatalog && process.env.VERCEL_ENV === "production" && needsSeamsRefresh(catalog)) {
     after(async () => { await refreshSeamsCatalog().catch((error: unknown) => console.error("Public catalog refresh failed", error)); });
   }
-  const matches = matchSeamsCatalog(catalog, settings, keywords, false, "include");
+  const matches = matchSeamsCatalog(catalog, settings, denimSearch?.terms ?? keywords, false, "include");
   const items = matches.filter((item) =>
-    (initialKind === "all" || classifyGarment(item) === initialKind) && (!decade || vintageSignals(item).decade === decade));
+    (denimSearch ? isDenimPants(item) : initialKind === "all" || classifyGarment(item) === initialKind)
+    && (!decade || vintageSignals(item).decade === decade));
   const tourKeys = new Set(catalog.filter((row) => row.department === "tour").flatMap((row) => row.listings.map(seamsListingKey)));
   const preferences = { department: settings.department, shirtSizes: settings.topSizes, pantsSizes: settings.bottomSizes, shirtBudget: settings.budget, pantsBudget: settings.budget, matchingOnly: true };
   const stamp = catalog.reduce((latest, row) => latest > (row.checked_at ?? "") ? latest : row.checked_at ?? "", "");
@@ -243,7 +249,7 @@ export default async function SeamsFamiliar({ searchParams }: { searchParams: Pr
               {member ? (
                 <form id="seams-catalog-search" action={searchMemberCatalog} className="my-3 flex gap-2">
                   <input type="hidden" name="department" value={department} />
-                  {initialKind !== "all" ? <input type="hidden" name="garment" value={initialKind} /> : null}
+                  {requestedKind && requestedKind !== "all" ? <input type="hidden" name="garment" value={requestedKind} /> : null}
                   {decade ? <input type="hidden" name="decade" value={decade} /> : null}
                   <label className="min-w-0 flex-1"><span className="sr-only">Search listings</span><input key={keywords} name="keywords" type="search" defaultValue={keywords} placeholder={placeholder} maxLength={80} className="scout-control w-full text-base" /></label>
                   <ScoutSubmit label="Search now" pendingLabel="Checking shops…" className={button} />
@@ -252,13 +258,14 @@ export default async function SeamsFamiliar({ searchParams }: { searchParams: Pr
                 <form id="seams-catalog-search" method="get" action={seamsPath + "#fresh"} className="my-3 flex gap-2">
                   {decade ? <input type="hidden" name="decade" value={decade} /> : null}
                   {department !== "any" ? <input type="hidden" name="department" value={department} /> : null}
-                  {initialKind !== "all" ? <input type="hidden" name="garment" value={initialKind} /> : null}
+                  {requestedKind && requestedKind !== "all" ? <input type="hidden" name="garment" value={requestedKind} /> : null}
                   <label className="min-w-0 flex-1"><span className="sr-only">Search listings</span><input key={keywords} name="q" type="search" defaultValue={keywords} placeholder={placeholder} maxLength={80} className="scout-control w-full text-base" /></label>
                   <button type="submit" className={button}>Search</button>
                 </form>
               )}
               <FreshCatalog key={stamp + ":" + keywords + ":" + decade + ":" + JSON.stringify(settings)} initialKind={initialKind}
                 items={cards} womenswear={department !== "men"} personalActions={false} showNinetiesCollection={false}
+                preferredPantsSizes={settings.bottomSizes.length ? settings.bottomSizes : department === "men" ? mensDenimSizes : undefined}
                 shopifyUrl={`/seams-familiar/shopify?${new URLSearchParams({ department, garment: initialKind, q: keywords, decade })}`}
                 compactFilters toolbarNavigation={decadeNavigation}
                 pickupPanel={<LocalPickup department={department} />}

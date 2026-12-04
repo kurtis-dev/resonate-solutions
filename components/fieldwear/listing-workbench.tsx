@@ -23,7 +23,7 @@ import { recordSeamsActivity } from "@/components/seams/activity";
 import { ScoutSubmit } from "@/components/fieldwear/scout-submit";
 import { useShopifyListings } from "@/components/fieldwear/use-shopify-listings";
 import type { GarmentKind } from "@/lib/fieldwear/listing-model";
-import { catalogSizeTokens, departmentLabels, fitPriority, matchesScoutFit, shirtSizeTokens, type ScoutPreferences } from "@/lib/fieldwear/preferences";
+import { catalogSizeTokens, departmentLabels, emptyPantsFit, fitPriority, matchesPantsDimensions, matchesScoutFit, shirtSizeTokens, type ScoutPreferences } from "@/lib/fieldwear/preferences";
 import { isVintageShop, marketplaceName, matchesMarketplace } from "@/lib/fieldwear/marketplace-directory";
 import { colorFamilies, type ColorFamily } from "@/lib/fieldwear/listing-colors";
 import { casualTopStyle } from "@/lib/fieldwear/casual-tops";
@@ -468,11 +468,12 @@ function compareSizeLabels(left: string, right: string) {
   return listingSizeOrder(left) - listingSizeOrder(right) || left.localeCompare(right, undefined, { numeric: true });
 }
 
-export function FreshCatalog({ items: allItems, initialSource = "", catalogExpiresAt, shopifyUrl, womenswear = false, personalActions = true, tourShelf = false, fixedKind, showNinetiesCollection = true, compactFilters = false, filterNavigation, toolbarNavigation, pickupPanel, emptyMessage, clearSearch, initialKind = "all" }: {
+export function FreshCatalog({ items: allItems, initialSource = "", catalogExpiresAt, shopifyUrl, womenswear = false, personalActions = true, tourShelf = false, fixedKind, showNinetiesCollection = true, compactFilters = false, filterNavigation, toolbarNavigation, pickupPanel, emptyMessage, clearSearch, initialKind = "all", preferredPantsSizes }: {
   items: ListingView[]; initialSource?: string; catalogExpiresAt?: number; womenswear?: boolean; personalActions?: boolean; tourShelf?: boolean; fixedKind?: "pants"; showNinetiesCollection?: boolean;
   compactFilters?: boolean; filterNavigation?: ReactNode; toolbarNavigation?: ReactNode; pickupPanel?: ReactNode; emptyMessage?: string; clearSearch?: ReactNode;
   initialKind?: Exclude<GarmentKind, "unknown"> | "all";
   shopifyUrl?: string;
+  preferredPantsSizes?: readonly string[];
 }) {
   const [expired, setExpired] = useState(false);
   useEffect(() => {
@@ -514,6 +515,7 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   const [era, setEra] = useState("");
   const [fabric, setFabric] = useState("");
   const [selectedSizes, setTagSizes] = useState<string[]>([]);
+  const [pantsFit, setPantsFit] = useState(emptyPantsFit);
   const [allSizesVisible, setAllSizesVisible] = useState(false);
   const [colors, setColors] = useState<ColorFamily[]>([]);
   const [page, setPage] = useState(1);
@@ -521,6 +523,7 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
     setPreviousKind(kind);
     setGarmentType("");
     setTagSizes([]);
+    setPantsFit(emptyPantsFit);
     setAllSizesVisible(false);
     setPage(1);
   }
@@ -535,6 +538,8 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
     .sort(compareSizeLabels), [styledItems, listingSizes]);
   const sizeFilters = useMemo(() => selectedSizes.filter((size) => shopifyUrl || tagSizes.includes(size)), [selectedSizes, shopifyUrl, tagSizes]);
   const availableSizes = Array.from(new Set([...tagSizes, ...sizeFilters]));
+  const hasPantsFit = Object.values(pantsFit).some(Boolean);
+  const separatePantsFit = refinedFilters && kind === "pants";
   const hasVintageShops = marketplaces.some(isVintageShop);
   const sortIncludesShipping = includesShipping && !(shopifyUrl && kind === "pants");
   const { results, colorCounts } = useMemo(() => {
@@ -544,6 +549,7 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
       if (collection === "lined" && !matchesFreshType(item, "lined")) return false;
       if (collection === "90s" && item.vintage.decade !== collection) return false;
       if ((marketplace.startsWith("shopifycatalog:") ? item.source !== "shopifycatalog" || item.sellerName !== marketplace.slice(15) : !matchesMarketplace(item.source, marketplace)) || (sizeFilters.length && !listingSizes.get(item)?.some((size) => sizeFilters.includes(size))) || invalidRange || !matchesFreshEvidence(item, era, fabric)) return false;
+      if (separatePantsFit && !matchesPantsDimensions(listingSizes.get(item) ?? [], pantsFit, item.measurements)) return false;
       const cents = refinedFilters ? catalogPrice(item, includesShipping) : priceForSort(item);
       if ((min !== "" || max !== "") && (cents == null || (min !== "" && cents < Math.round(Number(min) * 100)) || (max !== "" && cents > Math.round(Number(max) * 100)))) return false;
       const url = URL.canParse(item.url) ? new URL(item.url) : null;
@@ -574,14 +580,14 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
       return order === "high" ? right - left : left - right;
     });
     return { results: filtered, colorCounts: counts };
-  }, [styledItems, listingSizes, marketplace, collection, era, fabric, sizeFilters, colors, invalidRange, min, max, order, refinedFilters, includesShipping, sortIncludesShipping]);
+  }, [styledItems, listingSizes, marketplace, collection, era, fabric, sizeFilters, colors, invalidRange, min, max, order, refinedFilters, includesShipping, sortIncludesShipping, separatePantsFit, pantsFit]);
   const lastPage = Math.max(1, Math.ceil(results.length / freshPageSize));
   const currentPage = Math.min(page, lastPage);
   const from = (currentPage - 1) * freshPageSize;
   const visible = results.slice(from, from + freshPageSize);
   const frames = personalActions ? null : shuffleCatalogFrames(visible);
   const control = "mt-1 min-h-11 w-full rounded-[4px] border border-[var(--line)] bg-white px-3 text-base font-normal text-[var(--ink)]";
-  const hasFilters = Boolean((compactFilters && ((!toolbarNavigation && kind !== (fixedKind ?? "all")) || order !== "relevance")) || collection !== "all" || marketplace || garmentType || era || fabric || sizeFilters.length || colors.length || min || max || !includesShipping);
+  const hasFilters = Boolean((compactFilters && ((!toolbarNavigation && kind !== (fixedKind ?? "all")) || order !== "relevance")) || collection !== "all" || marketplace || garmentType || era || fabric || sizeFilters.length || hasPantsFit || colors.length || min || max || !includesShipping);
   const clearFilters = () => {
     if (compactFilters) {
       if (!toolbarNavigation) setKind(fixedKind ?? "all");
@@ -593,6 +599,7 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
     setEra("");
     setFabric("");
     setTagSizes([]);
+    setPantsFit(emptyPantsFit);
     setColors([]);
     setMin("");
     setMax("");
@@ -612,6 +619,7 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
         setEra(era);
         setFabric(fabric);
         setTagSizes(selectedSizes);
+        setPantsFit(pantsFit);
         setColors(colors);
         setMin(min);
         setMax(max);
@@ -623,6 +631,7 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
     dialog.showModal();
   };
   const toggleSize = (size: string) => {
+    if (separatePantsFit) setPantsFit(emptyPantsFit);
     setTagSizes((sizes) => sizes.includes(size) ? sizes.filter((value) => value !== size) : [...sizes, size]);
     setPage(1);
   };
@@ -673,6 +682,13 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
     { id: "era", label: eraOptions.find(([value]) => value === era)?.[1], clear: () => setEra("") },
     { id: "fabric", label: fabricOptions.find(([value]) => value === fabric)?.[1], clear: () => setFabric("") },
     ...sizeFilters.map((size) => ({ id: `size-${size}`, label: `Size ${sizeDisplay(size)}`, clear: () => toggleSize(size) })),
+    ...(["waist", "inseam"] as const).map((dimension) => {
+      const from = pantsFit[dimension];
+      const to = pantsFit[`${dimension}To`];
+      const label = dimension === "waist" ? "Waist" : "Inseam";
+      return { id: dimension, label: separatePantsFit && (from || to) ? `${label} ${from && to && from !== to ? from + "–" + to : from || "up to " + to}″` : "",
+        clear: () => setPantsFit((fit) => ({ ...fit, [dimension]: "", [`${dimension}To`]: "" })) };
+    }),
     { id: "price", label: (min || max) && (invalidRange ? "Price range needs review" : `${budget}${refinedFilters ? includesShipping ? " with shipping" : " item price" : ""}`), clear: () => { setMin(""); setMax(""); } },
     ...colors.map((color) => ({ id: `color-${color}`, label: color, clear: () => toggleColor(color) })),
     { id: "sort", label: sortChoices.find(([value]) => value === order)?.[2], clear: () => setOrder("relevance") },
@@ -690,7 +706,7 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   </div>;
   const dimensionSize = /\dx\d/i;
   const sizeGroups = kind === "pants" ? [
-    { label: "Waist × inseam", sizes: availableSizes.filter((size) => dimensionSize.test(size)) },
+    ...(separatePantsFit ? [] : [{ label: "Waist × inseam", sizes: availableSizes.filter((size) => dimensionSize.test(size)) }]),
     { label: "Other listed sizes", sizes: availableSizes.filter((size) => !dimensionSize.test(size)) },
   ].filter(({ sizes }) => sizes.length) : kind === "all" ? [
     { label: "Letter sizes", sizes: availableSizes.filter((size) => /^[a-z]/i.test(size)) },
@@ -699,6 +715,32 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
   ].filter(({ sizes }) => sizes.length) : [{ label: "", sizes: availableSizes }];
   const sizePreviewLimit = kind === "all" ? 5 : 15;
   const filterCount = activeRefinements.filter(({ id }) => id !== "sort").length;
+  const renderPantsMeasurement = (dimension: "waist" | "inseam", end = false) => {
+    const upper = `${dimension}To` as const;
+    const minimum = dimension === "waist" ? 18 : 20;
+    const maximum = dimension === "waist" ? 56 : 40;
+    const observed = [...availableSizes, ...(preferredPantsSizes ?? [])].flatMap((size) => {
+      if (!dimensionSize.test(size)) return [];
+      const [waist, inseam] = size.split("x").map(Number);
+      return [dimension === "waist" ? waist : inseam];
+    });
+    const choices = Array.from(new Set([...Array.from({ length: maximum - minimum + 1 }, (_, index) => minimum + index), ...observed]))
+      .sort((a, b) => a - b).filter((value) => !end || value >= Number(pantsFit[dimension]));
+    const label = dimension === "waist" ? "Waist" : end ? "Inseam" : "Inseam (leg length)";
+    return <label className="min-w-0 text-xs font-medium">{label}{end ? " up to" : " (in.)"}
+      <select value={pantsFit[end ? upper : dimension]} className={control} onChange={(event) => {
+        const value = event.target.value;
+        setPantsFit((fit) => end ? { ...fit, [upper]: value } : {
+          ...fit, [dimension]: value, [upper]: Number(fit[upper]) < Number(value) ? "" : fit[upper],
+        });
+        setTagSizes([]);
+        setPage(1);
+      }}>
+        <option value="">{end ? "Choose an upper size" : dimension === "waist" ? "Any waist" : "Any inseam"}</option>
+        {choices.map((value) => <option key={value} value={value}>{value}″</option>)}
+      </select>
+    </label>;
+  };
   return (
     <div>
       {pickupPanel ? <div ref={pickupPanelRef} className={`scout-pickup-panel ${toolbarNavigation ? "scout-pickup-on-demand" : ""}`}>{pickupPanel}</div> : null}
@@ -748,13 +790,20 @@ export function FreshCatalog({ items: allItems, initialSource = "", catalogExpir
         {refinedFilters ? <>
           <fieldset className="scout-filter-section">
             <legend>{sizeLabel}</legend>
+            {separatePantsFit ? <>
+              <div className="grid grid-cols-2 gap-3">{renderPantsMeasurement("waist")}{renderPantsMeasurement("inseam")}</div>
+              <details className="mt-3" open={pantsFit.waistTo || pantsFit.inseamTo ? true : undefined}>
+                <summary className="cursor-pointer text-sm font-semibold text-[var(--accent)]">Use a size range</summary>
+                <div className="mt-2 grid grid-cols-2 gap-3">{renderPantsMeasurement("waist", true)}{renderPantsMeasurement("inseam", true)}</div>
+              </details>
+            </> : null}
             {availableSizes.length ? sizeGroups.map(({ label, sizes }) => <div key={label} role={label ? "group" : undefined} aria-label={label || undefined} className="scout-size-group">
               {label ? <p>{label}</p> : null}
               <div className="scout-size-options">
                 {sizes.filter((size, index) => allSizesVisible || index < sizePreviewLimit || sizeFilters.includes(size)).map((size) => <button key={size} type="button" aria-pressed={sizeFilters.includes(size)}
                   onClick={() => toggleSize(size)}>{sizeDisplay(size)}</button>)}
               </div>
-            </div>) : <p className="scout-filter-note">No sizes listed for these pieces.</p>}
+            </div>) : separatePantsFit ? null : <p className="scout-filter-note">No sizes listed for these pieces.</p>}
             {sizeGroups.some(({ sizes }) => sizes.length > sizePreviewLimit) ? <button type="button" className="scout-more-sizes"
               aria-expanded={allSizesVisible} onClick={() => setAllSizesVisible(!allSizesVisible)}>{allSizesVisible ? "Show fewer sizes" : "Show all sizes"}</button> : null}
           </fieldset>

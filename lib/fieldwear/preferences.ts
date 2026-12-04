@@ -32,8 +32,9 @@ export const defaultScoutPreferences: ScoutPreferences = {
 };
 
 const alphaSize = /\b(?:\d\s*-?\s*X(?:XL|LT|L|T)?|XXXXL|XXXL|XXL|XXS|XLT|TXL|LT|MT|XS|XL|SMALL|MEDIUM|LARGE|S|M|L)(?:[ -]?(?:TALL|LONG|EXTRA LONG))?\b/gi;
-const waistInseam = /\bW?\s*(\d{2}(?:\.\d{1,2})?)\s*[x×]\s*L?\s*(\d{1,2}(?:\.\d{1,2})?)\b/gi;
+const waistInseam = /\b(?:W?\s*(\d{2}(?:\.\d{1,2})?)\s*[x×]\s*L?\s*(\d{1,2}(?:\.\d{1,2})?)|W\s*(\d{2}(?:\.\d{1,2})?)[\s/–-]*L\s*(\d{1,2}(?:\.\d{1,2})?)|(\d{2}(?:\.\d{1,2})?)\s*W[\s/–-]*(\d{1,2}(?:\.\d{1,2})?)\s*L)\b/gi;
 const exactWaistInseam = new RegExp(`^${waistInseam.source}$`, "i");
+const describedFit = new RegExp(`\\b(?:fits?(?:[ -]+like)?|actual(?:[ -]+(?:size|fit))?|measures)\\s*[:=]?[ -]*${waistInseam.source}`, "i");
 const exactAlphaSize = new RegExp(`^(?:${alphaSize.source}|extra small|extra large)$`, "i");
 const numericClothingSize = /^\d{1,2}(?:\.\d{1,2}| [13]\/4| 1\/2)?[WPRSL]?$/i;
 
@@ -61,21 +62,28 @@ export function shirtSizeTokens(input: string) {
 }
 
 export function pantsSizeTokens(input: string) {
-  const dimensions = Array.from(input.matchAll(waistInseam)).flatMap(([, waist, inseam]) =>
-    plausiblePantsDimensions(waist, inseam) ? [`${Number(waist)}x${Number(inseam)}`] : []);
+  const dimensions = Array.from(input.matchAll(waistInseam)).map(pantsDimensionToken).filter(Boolean);
   return dimensions.length ? dimensions : shirtSizeTokens(input);
 }
 
+function pantsDimensionToken(match: RegExpMatchArray) {
+  const [, a, b, c, d, e, f] = match;
+  const waist = a ?? c ?? e;
+  const inseam = b ?? d ?? f;
+  return plausiblePantsDimensions(waist, inseam) ? `${Number(waist)}x${Number(inseam)}` : "";
+}
+
 export function reportedPantsFit(title: string) {
-  const fit = title.match(/\b(?:fits?(?:[ -]+like)?|actual(?:[ -]+(?:size|fit))?|measures)\s*[:=]?[ -]*W?\s*(\d{2}(?:\.\d{1,2})?)\s*[x×]\s*L?\s*(\d{1,2}(?:\.\d{1,2})?)\b/i);
+  const fit = title.match(describedFit);
   return fit ? pantsSizeTokens(fit[0]).find((size) => size.includes("x")) : undefined;
 }
 
 export type FitListing = { title: string; size?: string | null; sizeBasis?: "tag" | "seller-fit" | "measured"; garmentKind: string };
 
 export function catalogSizeTokens({ title, size, sizeBasis, garmentKind, source }: FitListing & { source: string }) {
-  if (!size) return [];
   const bottoms = garmentKind === "pants" || garmentKind === "skirt";
+  const inferredDimensions = () => bottoms && sizeBasis !== "measured" ? pantsSizeTokens(title).filter((value) => value.includes("x")) : [];
+  if (!size) return inferredDimensions();
   const inferredEbaySize = source === "ebay" && !sizeBasis;
   const sizeTitle = title.replace(/\b(?:[a-z]\.){2,}|\b[LS]\s*\/\s*[LS]\b/gi, "");
   const sizeCandidates = inferredEbaySize ? shirtSizeTokens(sizeTitle) : [];
@@ -83,8 +91,8 @@ export function catalogSizeTokens({ title, size, sizeBasis, garmentKind, source 
     const label = part.trim();
     const dimensions = label.match(exactWaistInseam);
     if (dimensions) {
-      const [, waist, inseam] = dimensions;
-      return bottoms && plausiblePantsDimensions(waist, inseam) ? [`${Number(waist)}x${Number(inseam)}`] : [];
+      const fit = pantsDimensionToken(dimensions);
+      return bottoms && fit ? [fit] : [];
     }
     if (numericClothingSize.test(label)) return [label.toUpperCase()];
     const normalized = shirtSizeTokens(label);
@@ -93,7 +101,24 @@ export function catalogSizeTokens({ title, size, sizeBasis, garmentKind, source 
     if (inferredEbaySize && (alpha === "S" || alpha === "L") && !sizeCandidates.includes(alpha)) return [];
     return [alpha];
   });
-  return Array.from(new Set(sizes));
+  return Array.from(new Set(sizes.some((value) => value.includes("x")) ? sizes : [...inferredDimensions(), ...sizes]));
+}
+
+export const emptyPantsFit = { waist: "", waistTo: "", inseam: "", inseamTo: "" };
+
+export function matchesPantsDimensions(sizes: readonly string[], fit: typeof emptyPantsFit, measurements: readonly string[] = []) {
+  const within = (value: number, from: string, to: string) => !from && !to
+    || Number.isFinite(value) && (!from || value >= Number(from)) && (!to ? !from || value === Number(from) : value <= Number(to));
+  if (!fit.waist && !fit.waistTo && !fit.inseam && !fit.inseamTo) return true;
+  const pairs = sizes.filter((size) => size.includes("x"));
+  if (pairs.length) return pairs.some((size) => {
+    const [waist, inseam] = size.split("x").map(Number);
+    return within(waist, fit.waist, fit.waistTo) && within(inseam, fit.inseam, fit.inseamTo);
+  });
+  const waist = measurements.find((line) => /^waist(?: size)? (\d+(?:\.\d+)?) (?:in|inch(?:es)?)$/i.test(line))?.match(/\d+(?:\.\d+)?/)?.[0]
+    ?? sizes.find((size) => /^\d{2}W$/i.test(size))?.slice(0, -1);
+  const inseam = measurements.find((line) => /^inseam (\d+(?:\.\d+)?) (?:in|inch(?:es)?)$/i.test(line))?.match(/\d+(?:\.\d+)?/)?.[0];
+  return within(Number(waist), fit.waist, fit.waistTo) && within(Number(inseam), fit.inseam, fit.inseamTo);
 }
 
 export function sizeMatch(item: FitListing, preferences: ScoutPreferences) {

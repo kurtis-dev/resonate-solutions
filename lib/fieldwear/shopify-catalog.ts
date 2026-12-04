@@ -3,6 +3,7 @@ import { classifyGarment, type GarmentKind, type ListingInput } from "./listing-
 import { departmentMatch, matchesScoutFit, type ScoutPreferences } from "./preferences";
 import { vintageSignals } from "./vintage-signals";
 import { casualTopStyle, isQualityCasualTop } from "./casual-tops";
+import { denimSearchIntent, isDenimPants, mensDenimSizes } from "./denim-search";
 
 const endpoint = "https://catalog.shopify.com/api/ucp/mcp";
 const profileUrl = "https://www.resonate.solutions/fieldwear/shopify-agent.json";
@@ -96,7 +97,10 @@ function catalogListings(products: CatalogProduct[], preferences: ScoutPreferenc
       }).slice(0, 8);
       if (!imageUrl) continue;
       const option = (name: RegExp) => variant.options?.find((value) => name.test(value.name))?.label ?? "";
-      const fit = shopSize(normalizeSize(title), description, normalizeSize(option(/^size$/i)), garmentKind === "pants" || garmentKind === "skirt" ? "pants" : "shirt");
+      const waist = option(/^waist(?: size)?$/i).match(/^\s*(\d{2}(?:\.\d+)?)\s*"?\s*$/)?.[1];
+      const inseam = option(/^(?:inseam|length)$/i).match(/^\s*(\d{2}(?:\.\d+)?)\s*"?\s*$/)?.[1];
+      const optionSize = waist && inseam ? `${waist}x${inseam}` : normalizeSize(option(/^size$/i));
+      const fit = shopSize(normalizeSize(title), description, optionSize, garmentKind === "pants" || garmentKind === "skirt" ? "pants" : "shirt");
       if ((!scope && !womenswear && !fit.size?.includes("x")) || !matchesScoutFit({ title, size: fit.size, sizeBasis: fit.sizeBasis, garmentKind }, preferences)) continue;
       const seller = variant.seller?.name?.trim() || url.hostname.replace(/^www\./, "");
       const condition = description.match(/^(?:condition|flaws)\s*:\s*(.+)$/im)?.[1] || option(/^condition$/i) || "Secondhand";
@@ -120,7 +124,13 @@ export async function searchShopifyCatalog(preferences: ScoutPreferences, keywor
   const department = { any: "", men: "men's", women: "women's", unisex: "unisex" }[preferences.department];
   const womenswear = preferences.department === "women";
   const terms = keywords.replace(/\bvintage\b/gi, "").trim();
-  const lanes = dailyPants ? dailyPantsLanes : wardrobe && terms ? [terms] : scope ? (terms ? [terms, ...publicLanes[scope].slice(0, 3).map((lane) => `${terms} ${lane}`)] : publicLanes[scope])
+  const denim = !wardrobe && scope === "pants" ? denimSearchIntent(terms) : null;
+  const denimSizes = sizes.length ? sizes : preferences.department === "men" ? mensDenimSizes : [];
+  const denimQuery = denim ? [denim.terms, "jeans"].filter(Boolean).join(" ") : "";
+  const lanes = dailyPants ? dailyPantsLanes : denim ? [
+    denimQuery, ...denimSizes.map((size) => `${denimQuery} ${size}`),
+    ...["straight leg cotton denim", "Levi's 501 505 550", "Wrangler 13MWZ Lee Riders"].map((lane) => `${denimQuery} ${lane}`),
+  ] : wardrobe && terms ? [terms] : scope ? (terms ? [terms, ...publicLanes[scope].slice(0, 3).map((lane) => `${terms} ${lane}`)] : publicLanes[scope])
     : terms ? [womenswear ? terms : terms + " work pants"] : womenswear ? [
     "cotton denim chore jacket", "wool Pendleton plaid skirt", "cotton denim shirt dress",
     "cotton chambray blouse", "wool cardigan 1990s", "high rise straight denim jeans", "duck canvas carpenter pants",
@@ -142,7 +152,7 @@ export async function searchShopifyCatalog(preferences: ScoutPreferences, keywor
     : scope === "all" ? null : scope ? preferences.shirtBudget : womenswear ? null : preferences.pantsBudget;
   const checkedAt = Date.now();
   const results = await Promise.allSettled(lanes.map(async (lane, index) => {
-    const sizeWords = !scope && womenswear ? "" : scope ? sizes[index % sizes.length] ?? "" : index < 3 ? sizes.join(" ") : sizes[index % sizes.length] ?? "";
+    const sizeWords = denim || (!scope && womenswear) ? "" : scope ? sizes[index % sizes.length] ?? "" : index < 3 ? sizes.join(" ") : sizes[index % sizes.length] ?? "";
     const fetchPage = async (cursor?: string) => {
       const request: RequestInit = {
         method: "POST",
@@ -205,7 +215,8 @@ export async function searchShopifyCatalog(preferences: ScoutPreferences, keywor
     });
     console.warn("Seams Shopify pants lanes incomplete", JSON.stringify({ department: preferences.department, errors }));
   }
-  return { status, listings: catalogListings(products, preferences, scope, wardrobe), candidates: products.length, checkedAt, expiresAt: checkedAt + ageLimit };
+  const listings = catalogListings(products, preferences, scope, wardrobe);
+  return { status, listings: denim ? listings.filter(isDenimPants) : listings, candidates: products.length, checkedAt, expiresAt: checkedAt + ageLimit };
 }
 
 export async function searchDailyShopifyPants(preferences: ScoutPreferences) {

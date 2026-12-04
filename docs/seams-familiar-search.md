@@ -23,6 +23,8 @@ The daily Shopify pants pilot searches work trousers, jeans, canvas and fatigues
 
 ## How to use the evidence
 
+Men’s jeans searches surface denim pants with a separate waist and inseam filter. eBay uses the jeans category for broad fits, established brands and model numbers, plus alternate waist and inseam spellings. Shopify keeps broad denim queries alongside size-specific searches. When seller measurements are given, use them ahead of the tagged dimensions.
+
 - The code recognizes manufacture wording and the seller’s structured manufacture origin. Seller location, brand addresses, and country of fabric production do not establish where the garment was assembled. Use exact historical territory wording when it helps.
 - A known origin and matching garment line raise the item’s priority. A documented later model or explicit modern evidence goes lower and cannot move onto an early decade shelf based on a contradictory sales title. Well-made older-looking garments with an open date remain eligible in All decades.
 - For an ’80s or ’90s shelf, require seller wording or a manufacture year pointing to one decade. Earlier-era evidence such as a WWII title or a 1940s label, a range spanning both decades, or contradictory date wording sends the item to All decades for review. A style reference alone does not date the garment.

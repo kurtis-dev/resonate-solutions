@@ -2,6 +2,7 @@ import { classifyGarment, scoreListing } from "./listing-model";
 import { departmentMatch, fitPriority, matchesScoutFit, pantsSizeTokens, shirtSizeTokens, sizeMatch, type CatalogProfile, type ScoutPreferences } from "./preferences";
 import { scoutDatabase } from "./owner-access";
 import { isSturdyShopGarment, searchEtsy, searchVintageShop, shopSize, type LiveListing, type SourceResult } from "./inventory-sources";
+import { isDenimPants } from "./denim-search";
 import { isVintageShop, vintageShops } from "./marketplace-directory";
 import { vintageSignals } from "./vintage-signals";
 import { matchLook, type LookHunt, type LookProfile } from "./look-search";
@@ -386,8 +387,14 @@ export async function searchSeamsEbayBrands(department: "men" | "women", shopLis
   }
   const clothingCategory = department === "men" ? "1059" : "15724";
   const teeCategory = department === "men" ? "15687" : "53159";
-  const lanes: { q: string; category: string; casual: boolean; origin?: string }[] = [
+  const lanes: { q: string; category: string; casual: boolean; origin?: string; denim?: boolean }[] = [
     ...[...seamsBrandQueries, ...observedQueries].map((q) => ({ q, category: clothingCategory, casual: false })),
+    ...(department === "men" ? [
+      '(straight,relaxed,bootcut) (jeans,denim)',
+      "(Levi's,Levis,Wrangler,Lee) (501,505,550,13MWZ,936,200,Riders)",
+      '(Sears,Roebucks,"Saddle King",Pointer,Arizona,Rustler) (jeans,denim)',
+      '(38x34,"W38 L34","38W 34L",38x32,40x32,40x34) (jeans,denim)',
+    ].map((q) => ({ q, category: "11483", casual: false, denim: true })) : []),
     { q: '(blank,plain,solid,pocket) ("single stitch","made in usa",heavyweight) (tee,"t shirt")', category: teeCategory, casual: true },
     { q: '("crew neck",crewneck) (heavyweight,"100% cotton","single stitch") (tee,"t shirt")', category: teeCategory, casual: true },
     { q: '("v neck","v-neck") (cotton,"single stitch","made in usa",blank) (shirt,tee,"t shirt")', category: teeCategory, casual: true },
@@ -441,6 +448,7 @@ export async function searchSeamsEbayBrands(department: "men" | "women", shopLis
       if (excluded.test(listing.title)) continue;
       const kind = classifyGarment(listing);
       const signals = vintageSignals(listing);
+      if (lane.denim && !isDenimPants(listing)) continue;
       if (kind === "unknown" || signals.build < 0 || (signals.period < 0 && !signals.sturdy2000s)
         || (signals.period === 0 && signals.build === 0 && !signals.wool)) continue;
       listings.set(listing.externalId, listing);
