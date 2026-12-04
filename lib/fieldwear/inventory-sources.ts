@@ -156,6 +156,13 @@ export function shopSize(title: string, notes: string, option: string, garmentKi
   }
   const inlineDimensions = notes.match(/\b(\d{2}(?:\.\d+)?)\s*(?:["″]|in\b|inches\b)\s*waist\s*[-,;]\s*(\d{2}(?:\.\d+)?)\s*(?:["″]|in\b|inches\b)\s*inseam\b/i);
   if (inlineDimensions) return { size: `${Number(inlineDimensions[1])}x${Number(inlineDimensions[2])}`, sizeBasis: "measured" };
+  // Sellers often give a flat waist and an actual inseam in prose alongside a different tag size.
+  const flatWaist = notes.match(/\b(\d{1,2}(?:\.\d+)?)\s*(?:["″]|in(?:ches)?\b)\s+flat waist\b|\bflat waist(?: measurement)?\s*(?::|=|is)?\s*(?:approx\.?\s*)?(\d{1,2}(?:\.\d+)?)\s*(?:["″]|in(?:ches)?\b)/i);
+  const proseInseam = notes.match(/\b(?:actual(?: measured)? inseam|inseam (?:measures?|measurement))\s*(?::|=|is)?\s*(?:approx\.?\s*)?(\d{1,2}(?:\.\d+)?)\s*(?:["″]|in(?:ches)?\b)|\b(\d{1,2}(?:\.\d+)?)\s*(?:["″]|in(?:ches)?\b)\s+inseam\b/i);
+  if (flatWaist && proseInseam) {
+    const measured = `${2 * Number(flatWaist[1] ?? flatWaist[2])}x${Number(proseInseam[1] ?? proseInseam[2])}`;
+    if (pantsSizeTokens(measured).includes(measured)) return { size: measured, sizeBasis: "measured" };
+  }
   const fitDimensions = pantsSizeTokens(fitSize ?? "").filter((size) => size.includes("x"));
   if (fitDimensions.length) return { size: fitDimensions.join(" / "), sizeBasis: "seller-fit" };
   const reported = reportedPantsFit(title);
