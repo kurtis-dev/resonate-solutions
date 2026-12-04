@@ -35,6 +35,7 @@ const alphaSize = /\b(?:\d\s*-?\s*X(?:XL|LT|L|T)?|XXXXL|XXXL|XXL|XXS|XLT|TXL|LT|
 const waistInseam = /\b(?:W?\s*(\d{2}(?:\.\d{1,2})?)\s*[x×]\s*L?\s*(\d{1,2}(?:\.\d{1,2})?)|W\s*(\d{2}(?:\.\d{1,2})?)[\s/–-]*L\s*(\d{1,2}(?:\.\d{1,2})?)|(\d{2}(?:\.\d{1,2})?)\s*W[\s/–-]*(\d{1,2}(?:\.\d{1,2})?)\s*L)\b/gi;
 const exactWaistInseam = new RegExp(`^${waistInseam.source}$`, "i");
 const describedFit = new RegExp(`\\b(?:fits?(?:[ -]+like)?|actual(?:[ -]+(?:size|fit))?|measures)\\s*[:=]?[ -]*${waistInseam.source}`, "i");
+const measuredFit = new RegExp(`${waistInseam.source}\\s+(?:measured|actual)\\b`, "i");
 const exactAlphaSize = new RegExp(`^(?:${alphaSize.source}|extra small|extra large)$`, "i");
 const numericClothingSize = /^\d{1,2}(?:\.\d{1,2}| [13]\/4| 1\/2)?[WPRSL]?$/i;
 
@@ -74,7 +75,7 @@ function pantsDimensionToken(match: RegExpMatchArray) {
 }
 
 export function reportedPantsFit(title: string) {
-  const fit = title.match(describedFit);
+  const fit = title.match(describedFit) ?? title.match(measuredFit);
   return fit ? pantsSizeTokens(fit[0]).find((size) => size.includes("x")) : undefined;
 }
 
@@ -82,6 +83,8 @@ export type FitListing = { title: string; size?: string | null; sizeBasis?: "tag
 
 export function catalogSizeTokens({ title, size, sizeBasis, garmentKind, source }: FitListing & { source: string }) {
   const bottoms = garmentKind === "pants" || garmentKind === "skirt";
+  const reported = bottoms && sizeBasis !== "measured" ? reportedPantsFit(title) : undefined;
+  if (reported) return [reported];
   const inferredDimensions = () => bottoms && sizeBasis !== "measured" ? pantsSizeTokens(title).filter((value) => value.includes("x")) : [];
   if (!size) return inferredDimensions();
   const inferredEbaySize = source === "ebay" && !sizeBasis;
