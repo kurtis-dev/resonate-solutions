@@ -1,4 +1,4 @@
-import { isSturdyShopGarment, searchEtsy, searchVintageShop, type LiveListing } from "@/lib/fieldwear/inventory-sources";
+import { isSturdyShopGarment, searchEtsy, searchVintageShop, type LiveListing, type SourceResult } from "@/lib/fieldwear/inventory-sources";
 import { isGoodwillPickupOnly, isVintageShop, vintageShops, tourShops } from "@/lib/fieldwear/marketplace-directory";
 import { classifyGarment, type GarmentKind } from "@/lib/fieldwear/listing-model";
 import { departmentMatch, sizeMatch, type ScoutPreferences } from "@/lib/fieldwear/preferences";
@@ -6,6 +6,7 @@ import { searchGoodwillEbay, searchSeamsEbayBrands, searchSeamsEbayTourShirts } 
 import { vintageSignals } from "@/lib/fieldwear/vintage-signals";
 import { garmentBrandSearchAliases } from "@/lib/fieldwear/garment-origins";
 import { casualTopStyle, isQualityCasualTop } from "@/lib/fieldwear/casual-tops";
+import { searchFacebookMarketplace } from "@/lib/fieldwear/facebook-marketplace";
 import { initializeSeams, seamsSql, type MemberSettings } from "./members";
 
 const departments = ["men", "women", "tour"] as const;
@@ -18,12 +19,12 @@ export const interestLabels = {
 const sourceKey = (listing: Pick<LiveListing, "source" | "externalId">) => `${listing.source}:${listing.externalId}`;
 export { sourceKey as seamsListingKey };
 const maxUnverifiedAge = 36 * 60 * 60 * 1000;
-const catalogRulesVersion = 12;
+const catalogRulesVersion = 13;
 const observationKey = (item: LiveListing) => item.source === "ebay"
   ? item.seller === "Goodwill on eBay" ? "ebay-goodwill" : "ebay-brands"
   : item.source;
 
-async function refreshDepartment(department: Department, force: boolean, now: number) {
+async function refreshDepartment(department: Department, force: boolean, now: number, facebookFeed: () => ReturnType<typeof searchFacebookMarketplace>) {
   const sql = await seamsSql();
   const [lease] = await sql`INSERT INTO seams_catalog (department, lease_until) VALUES (${department}, now() + interval '2 minutes')
     ON CONFLICT (department) DO UPDATE SET lease_until = EXCLUDED.lease_until
@@ -51,6 +52,9 @@ async function refreshDepartment(department: Department, force: boolean, now: nu
         { name: "ebay-goodwill", run: searchGoodwillEbay(department) },
         { name: "ebay-brands", run: searchSeamsEbayBrands(department, previous.filter((item) => isVintageShop(item.source))) },
         { name: "etsy", run: searchEtsy(preferences, "", { start: 0, now }, { casualTops: true }) },
+        { name: "facebookmarketplace", run: facebookFeed().then(({ status, listings }): SourceResult => ({
+          status, listings: listings.filter((item) => item.department === department || item.department === "unisex"),
+        })) },
       ]),
     ];
     const results = await Promise.allSettled(lookups.map(({ run }) => run));
@@ -66,7 +70,9 @@ async function refreshDepartment(department: Department, force: boolean, now: nu
     for (let index = 0; index < results.length; index++) {
       const result = results[index];
       if (result.status !== "fulfilled") continue;
-      if (result.value.status === "searched") completed.add(lookups[index].name);
+      if (result.value.status === "searched" || (lookups[index].name === "facebookmarketplace" && result.value.status === "needs-access")) {
+        completed.add(lookups[index].name);
+      }
       result.value.unavailableIds?.forEach((id) => unavailable.add(`ebay:${id}`));
       if (result.value.status === "searched" || result.value.status === "partial") observedAnySource = true;
       for (const item of result.value.listings) {
@@ -75,7 +81,7 @@ async function refreshDepartment(department: Department, force: boolean, now: nu
         const fit = { ...item, garmentKind: classifyGarment(item) };
         if (lookups[index].name === "ebay-brands") {
           if (department !== "tour" && !departmentMatch(fit, department)) continue;
-        } else if (department === "women" && departmentMatch(fit, "women") < 2 && departmentMatch(fit, "unisex") < 2) continue;
+        } else if (lookups[index].name !== "facebookmarketplace" && department === "women" && departmentMatch(fit, "women") < 2 && departmentMatch(fit, "unisex") < 2) continue;
         const id = sourceKey(item);
         const earlier = previousById.get(id);
         const firstSeen = earlier ? earlier.catalogFirstSeenAt ?? lease.checked_at ?? observedAt : observedAt;
@@ -103,7 +109,9 @@ async function refreshDepartment(department: Department, force: boolean, now: nu
 
 export async function refreshSeamsCatalog(force = false, now = Date.now()) {
   await initializeSeams();
-  const outcomes = await Promise.allSettled(departments.map((department) => refreshDepartment(department, force, now)));
+  let facebookRequest: ReturnType<typeof searchFacebookMarketplace> | undefined;
+  const facebookFeed = () => facebookRequest ??= searchFacebookMarketplace(now);
+  const outcomes = await Promise.allSettled(departments.map((department) => refreshDepartment(department, force, now, facebookFeed)));
   const report = outcomes.map((outcome, index) => ({
     department: departments[index],
     result: outcome.status === "rejected" ? "failed" : outcome.value ? "checked" : "skipped",
@@ -159,7 +167,7 @@ export function matchSeamsCatalog(catalog: CatalogRow[], settings: MemberSetting
       const kind = classifyGarment(item);
       if (kind === "unknown" || (item.endsAt && Date.parse(item.endsAt) <= now)
         || (item.catalogCheckedAt && now - Date.parse(item.catalogCheckedAt) > maxUnverifiedAge)) continue;
-      if (item.source === "shopifycatalog") continue;
+      if (item.source === "shopifycatalog" || (item.source === "facebookmarketplace" && !process.env.FACEBOOK_MARKETPLACE_FEED_URL?.trim())) continue;
       if (tourRow && tour === "include" && !departmentMatch({ title: item.title, garmentKind: kind }, settings.department)) continue;
       if (!sizeMatch({ ...item, garmentKind: kind }, fitPreferences)) continue;
       if (item.priceCents == null || (settings.budget != null && item.priceCents + (item.shippingCents ?? 0) > Math.round(settings.budget * 100))) continue;

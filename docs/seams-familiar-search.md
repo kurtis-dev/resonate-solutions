@@ -23,6 +23,10 @@ The daily Shopify pants pilot searches work trousers, jeans, canvas and fatigues
 
 ## How to use the evidence
 
+Facebook Marketplace uses an authorized inventory feed when one is configured. The daily report records **Access needed** until an endpoint is configured. Meta’s [Marketplace Partnerships](https://developers.facebook.com/docs/marketplace/partnerships) publishes partner inventory on Facebook. Its [Content Library API](https://developers.facebook.com/documentation/meta-content-library/content-library-api/overview) handles research in a secure environment.
+
+Set `FACEBOOK_MARKETPLACE_FEED_URL` and, when required by the feed provider, `FACEBOOK_MARKETPLACE_FEED_TOKEN` server-side. The adapter expects a complete JSON snapshot with `version: 1`, an ISO timestamp in `checkedAt`, and up to 1,000 `listings`. Each listing carries a unique Facebook Marketplace item URL, title, image URL, department, condition, availability, U.S. shipping eligibility, currency, and item price in cents. The adapter accepts current used USD listings with a photo and known U.S. shipping eligibility. The photo URL must use the provider’s origin or Facebook’s CDN. Items leave the catalog when omitted from a successful snapshot, when marked unavailable, or when the snapshot reaches 36 hours. The [adapter](../lib/fieldwear/facebook-marketplace.ts) defines the schema. Confirm the provider’s display and freshness terms before connecting a feed.
+
 Men’s jeans searches surface denim pants with a separate waist and inseam filter. eBay uses the jeans category for broad fits, established brands and model numbers, plus alternate waist and inseam spellings. Shopify keeps broad denim queries alongside size-specific searches. When seller measurements are given, use them ahead of the tagged dimensions.
 
 - The code recognizes manufacture wording and the seller’s structured manufacture origin. Seller location, brand addresses, and country of fabric production do not establish where the garment was assembled. Use exact historical territory wording when it helps.

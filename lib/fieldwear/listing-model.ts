@@ -18,7 +18,7 @@ export type MarketplaceSource = keyof typeof marketplaceHosts | "other";
 export type GarmentKind = "shirt" | "pants" | "outerwear" | "dress" | "skirt" | "unknown";
 
 export type ListingInput = {
-  source: MarketplaceSource | VintageShopSource | "shopifycatalog";
+  source: MarketplaceSource | VintageShopSource | "shopifycatalog" | "facebookmarketplace";
   externalId: string;
   url: string;
   title: string;

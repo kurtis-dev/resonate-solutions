@@ -26,6 +26,7 @@ export const tourShops = [
 export type VintageShopSource = (typeof vintageShops | typeof tourShops)[number]["source"];
 
 export const marketplaceBrowse: Readonly<Record<string, { name: string; url: string }>> = {
+  facebookmarketplace: { name: "Facebook Marketplace", url: "https://www.facebook.com/marketplace/" },
   etsy: { name: "Etsy", url: "https://www.etsy.com/market/carhartt_work_pants" },
   grailed: { name: "Grailed", url: "https://www.grailed.com/browse/carhartt-work-pants" },
   mercari: { name: "Mercari", url: "https://www.mercari.com/us/shop/carhartt-work-pants/" },
